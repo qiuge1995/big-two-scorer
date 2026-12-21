@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大老二计分</title>
-<meta name="claude:search" content="四人大老二（锄大地）手机计分器。每局填每人剩几张牌、谁的黑桃2没出，自动按 8 张翻 2 倍、10 张 3 倍、13 张 4 倍和黑桃2加 10 张算罚张，再每人分别和另外三人按差额结算并累计总分。四位玩家用四色扑克牌的黑、红、绿、蓝色块显示大号总分，下面是逐局记录，可修改、删除和撤销，还能下载或复制备份并从备份恢复。">
+<meta name="claude:search" content="四人大老二（锄大地）手机计分器。每局填每人剩几张牌、谁的黑桃2没出，自动按 8 张翻 2 倍、10 张 3 倍、13 张 4 倍和黑桃2加 10 张算罚张，再每人分别和另外三人按差额结算并累计总分。四位玩家用四色扑克牌的黑、红、绿、蓝色块显示大号总分，下面是逐局记录，表头的总分行在滚动时一直停在顶部；每局可修改、删除，还能下载或复制备份、从备份恢复、找回清空前的记录。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}
 *{box-sizing:border-box;min-width:0;touch-action:manipulation}
+[hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -62,9 +63,11 @@ h2{margin:0;font-size:20px;line-height:1.2;font-weight:800}
 .sec span{color:var(--muted);font-size:14px}
 .card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);padding:4px 12px;margin-bottom:22px}
 .grid{display:grid;grid-template-columns:2.2em repeat(4,minmax(0,1fr));gap:4px;align-items:center;width:100%;text-align:center}
-.ghd{padding:12px 0 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
-.ghd b{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:600;overflow:hidden;white-space:nowrap}
-.ghd b span{overflow:hidden;text-overflow:ellipsis}
+.ghd{position:sticky;top:env(safe-area-inset-top);z-index:2;margin:-4px -12px 0;padding:10px 12px 8px;background:var(--surface);border-bottom:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 8px 12px -10px rgba(0,0,0,.18);font-size:13px;color:var(--muted)}
+.gtot{margin-top:2px}
+.gtot b{font-size:20px;font-weight:700;line-height:1.25}
+.gnm b{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:600;overflow:hidden;white-space:nowrap}
+.gnm b span{overflow:hidden;text-overflow:ellipsis}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--t);flex:none}
 .hr{padding:10px 0;border-bottom:1px solid var(--line)}
 .hr:last-child{border-bottom:0}
@@ -130,9 +133,10 @@ dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 textarea{width:100%;min-height:140px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:16px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
 textarea:focus{border-color:var(--c3);outline:0}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:6px 6px 6px 18px;border-radius:999px;background:#202026;color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:5}
-.toast[hidden]{display:none}
-.toast button{min-height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700}
+.bk .wide{grid-column:1/-1}
+.bkmsg{min-height:1.5em;margin:-6px 0 14px;font-size:14px;font-weight:600;color:var(--c2)}
+.bkmsg.bad{color:var(--c1)}
+.danger.armed{background:var(--c1);color:#fff}
 @media(prefers-reduced-motion:no-preference){
   .tile,.fab,.tg,.step button,.primary{transition:transform .12s ease}
   .tile:active,.fab:active,.tg:active,.step button:active,.primary:active{transform:scale(.96)}
@@ -182,8 +186,10 @@ textarea:focus{border-color:var(--c3);outline:0}
         <button id="bkCopy" class="plain" type="button">复制备份文字</button>
         <label class="plain" for="bkFile">从文件恢复</label>
         <button id="bkPaste" class="plain" type="button">粘贴文字恢复</button>
+        <button id="bkPrev" class="plain wide" type="button" hidden></button>
         <input id="bkFile" class="vh" type="file" accept=".json,application/json,text/plain" tabindex="-1">
       </div>
+      <p id="bkMsg" class="bkmsg" role="status"></p>
     </details>
   </section>
 </main>
@@ -221,7 +227,7 @@ textarea:focus{border-color:var(--c3);outline:0}
     <p id="confirmText" class="sub"></p>
     <div class="acts">
       <button id="confirmCancel" class="plain" type="button">取消</button>
-      <button class="primary" type="submit">清空重来</button>
+      <button id="confirmOk" class="primary" type="submit">确定</button>
     </div>
   </form>
 </dialog>
@@ -230,14 +236,12 @@ textarea:focus{border-color:var(--c3);outline:0}
   <form id="restoreForm" novalidate>
     <div class="grab"></div>
     <div class="dh"><h2 id="restoreTitle">粘贴文字恢复</h2><button id="restoreCancel" class="x" type="button" aria-label="关闭">✕</button></div>
-    <p class="sub">把之前复制的备份文字粘贴进来。恢复会替换现在的记录，恢复后几秒内还能撤销。</p>
+    <p class="sub">把之前复制的备份文字粘贴进来。恢复会替换现在的记录，现在的记录会自动留一份，可以再找回。</p>
     <textarea id="restoreText" aria-label="备份文字" spellcheck="false" autocomplete="off"></textarea>
     <p id="restoreErr" class="err" role="status"></p>
     <div class="acts"><button class="primary" type="submit">恢复</button></div>
   </form>
 </dialog>
-
-<div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">撤销</button></div>
 
 <script>
 {
@@ -353,27 +357,42 @@ async function connect() {
   }, () => { clearTimeout(timer); setSync('error'); });
 }
 
-/* ---------- 改动 + 撤销 ---------- */
-let undoState = null, toastTimer = 0;
-function commit(fn, msg) {
-  undoState = copy(S);
+/* ---------- 改动 ---------- */
+function commit(fn) {
   fn(S);
   S.updatedAt = Date.now();
-  saveLocal(); render(); push();
-  if (msg) toast(msg);
+  saveLocal(); render(); renderPrev(); push();
 }
-function toast(msg) {
-  $('toastMsg').textContent = msg;
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; undoState = null; }, 6000);
+
+/* 清空或被替换前的记录留一份在本机，可以在「备份与恢复」里找回 */
+const PREV_KEY = 'bigtwo-score-prev';
+function loadPrev() { try { const d = JSON.parse(localStorage.getItem(PREV_KEY)); const g = d && clean(d.game); return g && g.rounds.length ? { at: +d.at || 0, game: g } : null; } catch (e) { return null; } }
+function keepPrev() {
+  if (!S.rounds.length) return;
+  try { localStorage.setItem(PREV_KEY, JSON.stringify({ at: Date.now(), game: S })); } catch (e) {}
 }
-$('toastUndo').addEventListener('click', () => {
-  if (!undoState) return;
-  const back = undoState;
-  commit(s => { s.names = back.names; s.rounds = back.rounds; });
-  undoState = null;
-  $('toast').hidden = true;
+function replaceGame(g) {
+  keepPrev();
+  commit(s => { s.names = g.names; s.rounds = g.rounds; });
+}
+
+/* 通用确认框 */
+const confirmDlg = $('confirm');
+let onConfirm = null;
+function ask(title, text, ok, fn) {
+  $('confirmTitle').textContent = title;
+  $('confirmText').textContent = text;
+  $('confirmOk').textContent = ok;
+  onConfirm = fn;
+  confirmDlg.showModal();
+}
+$('confirmCancel').addEventListener('click', () => confirmDlg.close());
+confirmDlg.addEventListener('close', () => { onConfirm = null; });
+$('confirmForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const fn = onConfirm;
+  confirmDlg.close();
+  if (fn) fn();
 });
 
 /* ---------- 主页面 ---------- */
@@ -401,13 +420,23 @@ function render() {
     $('hist').innerHTML = '<p class="empty">还没有记录<br>打完一局，点下面的「记一局」</p>';
     return;
   }
-  const head = `<div class="grid ghd"><span>局</span>${S.names.map((n, i) => `<b ${col(i)}><i class="dot"></i><span>${esc(n)}</span></b>`).join('')}</div>`;
+  const head = `<div class="ghd">
+    <div class="grid gnm"><span>局</span>${S.names.map((n, i) => `<b ${col(i)}><i class="dot"></i><span>${esc(n)}</span></b>`).join('')}</div>
+    <div class="grid gtot"><span>总分</span>${t.map(x => `<b class="num ${tone(x)}">${fmt(x)}</b>`).join('')}</div>
+  </div>`;
   const rows = S.rounds.map((r, k) => {
     const { pts } = scoreRound(r);
     const cells = r.cards.map((n, i) => `<span class="${n === 0 ? 'w' : ''}" ${col(i)}><span class="v num ${tone(pts[i])}">${fmt(pts[i])}</span><span class="d">${n === 0 ? '出完' : n + '张' + (r.s2 === i ? '·♠\uFE0E2' : '')}</span></span>`).join('');
     return `<button type="button" class="grid hr" data-id="${esc(r.id)}" aria-label="修改第 ${k + 1} 局"><span class="k num">${k + 1}</span>${cells}</button>`;
   }).reverse().join('');
   $('hist').innerHTML = head + rows;
+}
+function renderPrev() {
+  const p = loadPrev(), b = $('bkPrev');
+  b.hidden = !p;
+  if (!p) return;
+  const d = new Date(p.at), z = n => String(n).padStart(2, '0');
+  b.textContent = `找回清空前的记录（${p.game.rounds.length} 局，${d.getMonth() + 1}月${d.getDate()}日 ${z(d.getHours())}:${z(d.getMinutes())}）`;
 }
 
 /* ---------- 记一局 ---------- */
@@ -420,6 +449,7 @@ function openSheet(id, restore) {
   const k = r ? S.rounds.indexOf(r) + 1 : S.rounds.length + 1;
   $('sheetTitle').textContent = r ? `修改第 ${k} 局` : `第 ${k} 局`;
   $('del').hidden = !r;
+  disarmDel();
   $('rows').innerHTML = S.names.map((n, i) => `
     <div class="row" data-i="${i}" ${col(i)}>
       <div class="r1">
@@ -515,19 +545,17 @@ $('sheetForm').addEventListener('submit', e => {
   const { nums, err } = parseDraft();
   if (err) { refresh(); return; }
   const d = draft;
-  if (d.id) {
-    const k = S.rounds.findIndex(r => r.id === d.id) + 1;
-    commit(s => { const r = s.rounds.find(x => x.id === d.id); if (r) { r.cards = nums; r.s2 = d.s2; } }, `第 ${k} 局已修改`);
-  } else {
-    commit(s => s.rounds.push({ id: uid(), cards: nums, s2: d.s2, at: Date.now() }), `第 ${S.rounds.length + 1} 局已记下`);
-  }
+  if (d.id) commit(s => { const r = s.rounds.find(x => x.id === d.id); if (r) { r.cards = nums; r.s2 = d.s2; } });
+  else commit(s => s.rounds.push({ id: uid(), cards: nums, s2: d.s2, at: Date.now() }));
   sheet.close();
 });
 $('cancel').addEventListener('click', () => sheet.close());
+/* 删除要连点两下：第一下变成「再点一次删除」 */
+function disarmDel() { $('del').classList.remove('armed'); $('del').textContent = '删除这局'; }
 $('del').addEventListener('click', () => {
   const id = draft && draft.id; if (!id) return;
-  const k = S.rounds.findIndex(r => r.id === id) + 1;
-  commit(s => { s.rounds = s.rounds.filter(r => r.id !== id); }, `第 ${k} 局已删除`);
+  if (!$('del').classList.contains('armed')) { $('del').classList.add('armed'); $('del').textContent = '再点一次删除'; return; }
+  commit(s => { s.rounds = s.rounds.filter(r => r.id !== id); });
   sheet.close();
 });
 sheet.addEventListener('close', () => { draft = null; });
@@ -548,28 +576,24 @@ $('namesCancel').addEventListener('click', () => names.close());
 $('namesForm').addEventListener('submit', e => {
   e.preventDefault();
   const next = S.names.map((n, i) => ($('n' + i).value.trim().slice(0, 8)) || DEF[i]);
-  if (next.some((n, i) => n !== S.names[i])) commit(s => { s.names = next; }, '名字已更新');
+  if (next.some((n, i) => n !== S.names[i])) commit(s => { s.names = next; });
   names.close();
 });
 
 /* ---------- 新开一场 ---------- */
-const confirmDlg = $('confirm');
 $('newGame').addEventListener('click', () => {
-  if (!S.rounds.length) { toast('现在就是新的一场'); undoState = null; return; }
-  $('confirmText').textContent = `会清空这 ${S.rounds.length} 局的记录和总分，名字保留。清空后几秒内还能撤销。`;
-  confirmDlg.showModal();
-});
-$('confirmCancel').addEventListener('click', () => confirmDlg.close());
-$('confirmForm').addEventListener('submit', e => {
-  e.preventDefault();
-  commit(s => { s.rounds = []; }, '已清空，新的一场开始');
-  confirmDlg.close();
+  if (!S.rounds.length) return;
+  ask('新开一场？', `会清空这 ${S.rounds.length} 局的记录和总分，名字保留。清空前的记录会自动留一份，点错了可以在页面底部「备份与恢复」里找回。`, '清空重来', () => {
+    keepPrev();
+    commit(s => { s.rounds = []; });
+  });
 });
 
 /* ---------- 备份与恢复 ---------- */
 const inClaude = !!window.claude || window.self !== window.top;
 if (inClaude) $('bkDown').hidden = true; /* claude.ai 里不允许下载文件，只保留复制 */
 function today() { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+function bkSay(msg, bad) { const el = $('bkMsg'); el.textContent = msg; el.classList.toggle('bad', !!bad); }
 const backupText = () => JSON.stringify({ app: 'bigtwo-score', v: 1, exportedAt: Date.now(), game: S });
 $('bkDown').addEventListener('click', () => {
   try {
@@ -578,36 +602,50 @@ $('bkDown').addEventListener('click', () => {
     a.href = url; a.download = `bigtwo-backup-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast('备份文件已下载'); undoState = null;
-  } catch (e) { toast('下载失败，可以改用复制备份文字'); undoState = null; }
+    bkSay('备份文件已下载');
+  } catch (e) { bkSay('下载失败，可以改用复制备份文字', true); }
 });
 $('bkCopy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(backupText()); toast('备份文字已复制，发给自己存好'); }
-  catch (e) { toast('复制失败，请改用下载备份文件'); }
-  undoState = null;
+  try { await navigator.clipboard.writeText(backupText()); bkSay('备份文字已复制，发给自己存好'); }
+  catch (e) { bkSay('复制失败，请改用下载备份文件', true); }
 });
-function restoreFrom(text) {
+function parseBackup(text) {
   let d = null;
-  try { d = JSON.parse(text); } catch (e) { return '看不懂这段内容，确认是完整的备份文字'; }
+  try { d = JSON.parse(text); } catch (e) { return { err: '看不懂这段内容，确认是完整的备份文字' }; }
   const g = clean(d && d.game ? d.game : d);
-  if (!g || !(d && (d.app === 'bigtwo-score' || Array.isArray(d.rounds)))) return '这不是大老二计分的备份';
-  commit(s => { s.names = g.names; s.rounds = g.rounds; }, `已恢复 ${g.rounds.length} 局记录`);
-  return '';
+  if (!g || !(d && (d.app === 'bigtwo-score' || Array.isArray(d.rounds)))) return { err: '这不是大老二计分的备份' };
+  return { g };
 }
+function restoreGame(g) { replaceGame(g); bkSay(`已恢复 ${g.rounds.length} 局记录`); }
 $('bkFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
-  const err = restoreFrom(await f.text());
-  if (err) { toast(err); undoState = null; }
+  const { g, err } = parseBackup(await f.text());
+  if (err) { bkSay(err, true); return; }
+  if (!S.rounds.length) { restoreGame(g); return; }
+  ask('用备份替换现在的记录？', `备份里有 ${g.rounds.length} 局，现在有 ${S.rounds.length} 局。现在的记录会自动留一份，可以再找回。`, '恢复', () => restoreGame(g));
+});
+$('bkPrev').addEventListener('click', () => {
+  const p = loadPrev(); if (!p) return;
+  const now = S.rounds.length ? `，现在的 ${S.rounds.length} 局会换下来留着，可以再换回来` : '';
+  ask('找回清空前的记录？', `会恢复 ${p.game.rounds.length} 局记录${now}。`, '找回', () => {
+    const cur = S.rounds.length ? copy(S) : null;
+    commit(s => { s.names = p.game.names; s.rounds = p.game.rounds; });
+    try { if (cur) localStorage.setItem(PREV_KEY, JSON.stringify({ at: Date.now(), game: cur })); else localStorage.removeItem(PREV_KEY); } catch (e) {}
+    renderPrev();
+    bkSay(`已找回 ${p.game.rounds.length} 局记录`);
+  });
 });
 const restoreDlg = $('restore');
 $('bkPaste').addEventListener('click', () => { $('restoreText').value = ''; $('restoreErr').textContent = ''; restoreDlg.showModal(); });
 $('restoreCancel').addEventListener('click', () => restoreDlg.close());
 $('restoreForm').addEventListener('submit', e => {
   e.preventDefault();
-  const err = restoreFrom($('restoreText').value.trim());
-  if (err) $('restoreErr').textContent = err; else restoreDlg.close();
+  const { g, err } = parseBackup($('restoreText').value.trim());
+  if (err) { $('restoreErr').textContent = err; return; }
+  restoreDlg.close();
+  restoreGame(g);
 });
 
 /* ---------- 离线缓存（自己托管时生效） ---------- */
@@ -619,7 +657,7 @@ if (!inClaude && 'serviceWorker' in navigator && window.isSecureContext) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ draft: draft ? copy(draft) : null }));
 function start(data) {
-  render();
+  render(); renderPrev();
   const d = data && data.draft;
   if (d && Array.isArray(d.cards) && d.cards.length === 4) openSheet(d.id, d);
   connect();
