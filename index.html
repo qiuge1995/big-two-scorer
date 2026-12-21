@@ -20,8 +20,11 @@
 :root{color-scheme:light;--bg:#f4f3ef;--surface:#fff;--ink:#17171c;--muted:#7a7982;--line:#e8e6e0;--soft:#f0efeb;--neg:#a3a1aa;--btn:#17171c;--btnink:#fff;--c0:#22222b;--c1:#dc3b3b;--c2:#1b8a5a;--c3:#2a62cc;--t0:#22222b;--t1:#dc3b3b;--t2:#1b8a5a;--t3:#2a62cc;--shadow:0 1px 2px rgba(20,20,30,.05),0 10px 30px rgba(20,20,30,.07)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+body:has(dialog[open]){overflow:hidden}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -125,7 +128,7 @@ dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 16px}
 .bk .plain{display:flex;align-items:center;justify-content:center;height:48px;padding:0 10px;font-size:15px;cursor:pointer;text-align:center}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-textarea{width:100%;min-height:140px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:14px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+textarea{width:100%;min-height:140px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:16px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
 textarea:focus{border-color:var(--c3);outline:0}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:6px 6px 6px 18px;border-radius:999px;background:#202026;color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:5}
 .toast[hidden]{display:none}
@@ -477,7 +480,17 @@ $('rows').addEventListener('input', e => {
   const i = +inp.closest('.row').dataset.i;
   const digits = inp.value.replace(/\D/g, '').slice(0, 2);
   setCard(i, digits === '' ? '' : +digits);
+  /* 填好一个人就跳到下一个没填的；输入 1 时先等一下，可能是 10–13 */
+  const typed = !e.inputType || e.inputType.startsWith('insert');
+  if (typed && (digits.length === 2 || (digits.length === 1 && digits !== '1'))) advance(i);
 });
+function advance(i) {
+  for (let k = 1; k < 4; k++) {
+    const j = (i + k) % 4;
+    if (draft.cards[j] === '') { const el = $('c' + j); el.focus(); return; }
+  }
+  $('c' + i).blur(); /* 四个人都填好了，收起键盘，露出保存按钮 */
+}
 $('rows').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const i = +b.closest('.row').dataset.i, cur = draft.cards[i];
