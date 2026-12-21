@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大老二计分</title>
+<meta name="claude:search" content="四人大老二（锄大地）手机计分器。每局填每人剩几张牌、谁的黑桃2没出，自动按 8 张翻 2 倍、10 张 3 倍、13 张 4 倍和黑桃2加 10 张算罚张，再每人分别和另外三人按差额结算并累计总分。四位玩家用四色扑克牌的黑、红、绿、蓝色块显示大号总分，下面是逐局记录，可修改、删除和撤销，还能下载或复制备份并从备份恢复。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大老二">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f3ef;--surface:#fff;--ink:#17171c;--muted:#7a7982;--line:#e8e6e0;--soft:#f0efeb;--neg:#a3a1aa;--btn:#17171c;--btnink:#fff;--c0:#22222b;--c1:#dc3b3b;--c2:#1b8a5a;--c3:#2a62cc;--t0:#22222b;--t1:#dc3b3b;--t2:#1b8a5a;--t3:#2a62cc;--shadow:0 1px 2px rgba(20,20,30,.05),0 10px 30px rgba(20,20,30,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e11;--surface:#19191e;--ink:#f2f2f4;--muted:#9a99a3;--line:#2a2a31;--soft:#232329;--neg:#7f7e88;--btn:#f2f2f4;--btnink:#111114;--c0:#33333d;--c1:#df4448;--c2:#1f9562;--c3:#3570dc;--t0:#e4e4ea;--t1:#ff6b6e;--t2:#3cc489;--t3:#6d9cff;--shadow:none}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+.num{font-family:Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+
+/* 顶部 */
+.top{padding:calc(env(safe-area-inset-top) + 20px) 16px 14px}
+.bar{display:flex;align-items:center;gap:12px}
+.bar>div{flex:1}
+h1{margin:0;font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+h1 span{font-size:15px;font-weight:600;color:var(--muted);margin-left:6px;letter-spacing:.2em}
+.sync{margin:6px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:#d9a520;flex:none}
+.sync[data-s=synced] i,.sync[data-s=device] i{background:var(--c2)}
+.sync[data-s=error] i,.sync[data-s=offline] i{background:var(--c1)}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:15px;font-weight:600;border:1px solid var(--line)}
+
+/* 总分色块 */
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;min-height:156px;padding:14px 16px 14px;border-radius:24px;background:var(--c);color:#fff;text-align:left;overflow:hidden;isolation:isolate}
+.tile .wm{position:absolute;right:-10px;bottom:-34px;z-index:-1;font-size:138px;line-height:1;opacity:.13}
+.tile .who{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;max-width:100%}
+.tile.led .who{max-width:calc(100% - 54px)}
+.tile .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.tile .tot{margin-top:auto;font-size:58px;line-height:1;font-weight:600;letter-spacing:-.03em}
+.tile .last{margin-top:6px;font-size:13px;opacity:.78;min-height:1.5em}
+.tile .lead{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;background:#fff;color:var(--c);font-size:13px;font-weight:800}
+.hint{margin:10px 2px 22px;font-size:13px;color:var(--muted)}
+
+/* 逐局记录 */
+.sec{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}
+h2{margin:0;font-size:20px;line-height:1.2;font-weight:800}
+.sec span{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);padding:4px 12px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:2.2em repeat(4,minmax(0,1fr));gap:4px;align-items:center;width:100%;text-align:center}
+.ghd{padding:12px 0 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ghd b{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:600;overflow:hidden;white-space:nowrap}
+.ghd b span{overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--t);flex:none}
+.hr{padding:10px 0;border-bottom:1px solid var(--line)}
+.hr:last-child{border-bottom:0}
+.hr .k{font-size:13px;color:var(--muted)}
+.hr .v{display:block;font-size:21px;font-weight:600;line-height:1.15}
+.hr .d{display:block;font-size:13px;color:var(--muted);white-space:nowrap}
+.hr .w .d{color:var(--t);font-weight:700}
+.pos{color:var(--ink)}.neg{color:var(--neg)}.zero{color:var(--muted)}
+.empty{padding:26px 8px;color:var(--muted);text-align:center}
+.rules{padding:0 16px}
+summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px)}
+details[open] summary::after{transform:rotate(-135deg)}
+.rl{margin:0;padding:0 0 6px;list-style:none}
+.rl li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rl li b{flex:none;width:5.2em;font-weight:700}
+.ex{margin:0;padding:4px 0 16px;color:var(--muted);font-size:14px}
+
+/* 底部按钮 */
+main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:28px 16px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(to bottom,transparent,var(--bg) 45%);pointer-events:none}
+.fab{pointer-events:auto;width:min(100%,340px);height:58px;border-radius:999px;background:var(--btn);color:var(--btnink);font-size:18px;font-weight:700;letter-spacing:.04em;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.fab span{font-size:24px;font-weight:400;margin-right:6px;vertical-align:-2px}
+
+/* 弹出面板 */
+dialog{width:100%;max-width:560px;margin:auto auto 0;padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(10,10,14,.45)}
+dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.dh{display:flex;align-items:center;gap:10px}
+.dh h2{flex:1;font-size:22px}
+.x{width:40px;height:40px;border-radius:50%;background:var(--soft);font-size:20px;line-height:1;color:var(--muted)}
+.sub{margin:4px 0 6px;color:var(--muted);font-size:14px}
+.row{padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.r1{display:flex;align-items:center;gap:10px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:16px;flex:none}
+.r1 .nm{font-weight:700;font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.calc .f{font-size:13px;color:var(--muted)}
+.calc .p{font-size:14px;color:var(--muted);font-weight:600}
+.calc .s{min-width:2.8em;text-align:right;font-size:24px;font-weight:600}
+.r2{display:flex;align-items:center;gap:8px;margin-top:10px;padding-left:40px}
+.step{display:flex;align-items:center;border-radius:999px;background:var(--soft);padding:3px}
+.step button{width:40px;height:40px;border-radius:50%;background:var(--surface);font-size:22px;line-height:1;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.step input{width:48px;height:40px;border:0;background:transparent;text-align:center;font:600 22px Outfit,system-ui,sans-serif;outline-offset:0}
+.tg{min-height:44px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.tg[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.tg.s2[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.err{min-height:22px;margin:6px 0 0;color:var(--c1);font-weight:600;font-size:14px;text-align:center}
+.acts{display:flex;gap:10px;margin-top:10px;align-items:center}
+.primary{flex:1;height:54px;border-radius:999px;background:var(--btn);color:var(--btnink);font-size:17px;font-weight:700}
+.primary:disabled{opacity:.3}
+.plain{height:54px;padding:0 22px;border-radius:999px;background:var(--soft);font-weight:700}
+.danger{height:54px;padding:0 16px;border-radius:999px;color:var(--c1);font-weight:700}
+.field{display:flex;align-items:center;gap:12px;padding:6px 0}
+.field input{flex:1;height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-size:17px}
+.field input:focus{border-color:var(--c);outline:0}
+
+.bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 16px}
+.bk .plain{display:flex;align-items:center;justify-content:center;height:48px;padding:0 10px;font-size:15px;cursor:pointer;text-align:center}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+textarea{width:100%;min-height:140px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:14px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+textarea:focus{border-color:var(--c3);outline:0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:6px 6px 6px 18px;border-radius:999px;background:#202026;color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:5}
+.toast[hidden]{display:none}
+.toast button{min-height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+  .tile,.fab,.tg,.step button,.primary{transition:transform .12s ease}
+  .tile:active,.fab:active,.tg:active,.step button:active,.primary:active{transform:scale(.96)}
+  dialog[open]{animation:up .22s cubic-bezier(.2,.8,.2,1)}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}}
+}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <div class="bar">
+    <div>
+      <h1>大老二<span>计分</span></h1>
+      <p id="sync" class="sync" data-s="connecting"><i></i><span>正在连接账号…</span></p>
+    </div>
+    <button id="newGame" class="pill" type="button">新开一场</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="board" class="board" aria-label="总分"></section>
+  <p class="hint">点色块可以改名字</p>
+
+  <div class="sec"><h2>每局记录</h2><span id="count"></span></div>
+  <section class="card" id="hist" aria-label="每局记录"></section>
+
+  <section class="card rules">
+    <details>
+      <summary>计分规则</summary>
+      <ul class="rl">
+        <li><b>1–7 张</b><span>按张数算</span></li>
+        <li><b>8–9 张</b><span>翻 2 倍</span></li>
+        <li><b>10–12 张</b><span>翻 3 倍</span></li>
+        <li><b>13 张</b><span>翻 4 倍</span></li>
+        <li><b>黑桃2 没出</b><span>翻倍之后再加 10 张</span></li>
+        <li><b>结算</b><span>每个人分别和另外 3 个人算罚张差额：对方罚得比你多，差额归你；比你少，差额你付。四人得分加起来始终为 0。</span></li>
+      </ul>
+      <p class="ex">例：A 先出完，B 剩 5 张，C 剩 9 张，D 剩 9 张且黑桃2 没出。罚张 0、5、18、28。B 跟 A 算 −5，跟 C 算 +13，跟 D 算 +23，合计 +31。四人得分 +51、+31、−21、−61。</p>
+    </details>
+  </section>
+  <section class="card rules">
+    <details>
+      <summary>备份与恢复</summary>
+      <p class="ex" style="padding-top:0">每次改动都会自动存在这台手机上，刷新、关掉都不会丢。清除浏览器数据或换手机之前，先存一份备份。</p>
+      <div class="bk">
+        <button id="bkDown" class="plain" type="button">下载备份文件</button>
+        <button id="bkCopy" class="plain" type="button">复制备份文字</button>
+        <label class="plain" for="bkFile">从文件恢复</label>
+        <button id="bkPaste" class="plain" type="button">粘贴文字恢复</button>
+        <input id="bkFile" class="vh" type="file" accept=".json,application/json,text/plain" tabindex="-1">
+      </div>
+    </details>
+  </section>
+</main>
+
+<div class="dock"><button id="add" class="fab" type="button"><span>+</span>记一局</button></div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <form id="sheetForm" novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="sheetTitle">第 1 局</h2><button id="cancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <p class="sub">填每人剩几张，出完的人填 0</p>
+    <div id="rows"></div>
+    <p id="err" class="err" role="status"></p>
+    <div class="acts">
+      <button id="del" class="danger" type="button" hidden>删除这局</button>
+      <button id="save" class="primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="names" aria-labelledby="namesTitle">
+  <form id="namesForm" novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="namesTitle">改名字</h2><button id="namesCancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <p class="sub">最多 8 个字</p>
+    <div id="nameFields"></div>
+    <div class="acts"><button class="primary" type="submit">保存</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirmTitle">
+  <form id="confirmForm" novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="confirmTitle">新开一场？</h2></div>
+    <p id="confirmText" class="sub"></p>
+    <div class="acts">
+      <button id="confirmCancel" class="plain" type="button">取消</button>
+      <button class="primary" type="submit">清空重来</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="restore" aria-labelledby="restoreTitle">
+  <form id="restoreForm" novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="restoreTitle">粘贴文字恢复</h2><button id="restoreCancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <p class="sub">把之前复制的备份文字粘贴进来。恢复会替换现在的记录，恢复后几秒内还能撤销。</p>
+    <textarea id="restoreText" aria-label="备份文字" spellcheck="false" autocomplete="off"></textarea>
+    <p id="restoreErr" class="err" role="status"></p>
+    <div class="acts"><button class="primary" type="submit">恢复</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">撤销</button></div>
+
+<script>
+{
+const SUITS = ['\u2660\uFE0E', '\u2665\uFE0E', '\u2663\uFE0E', '\u2666\uFE0E'];
+const DEF = ['东家', '南家', '西家', '北家'];
+const KEY = 'bigtwo-score-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const col = i => `style="--c:var(--c${i});--t:var(--t${i})"`;
+
+/* ---------- 计分规则 ---------- */
+const mult = n => n >= 13 ? 4 : n >= 10 ? 3 : n >= 8 ? 2 : 1;
+const penalty = (n, s2) => n * mult(n) + (s2 ? 10 : 0);
+/* 每个人分别和另外 3 个人算罚张差额：对方罚得比我多，差额归我；比我少，差额我付 */
+const pairwise = pen => pen.map((mine, i) =>
+  pen.reduce((acc, theirs, j) => j === i ? acc : acc + (theirs - mine), 0));
+function scoreRound(r) {
+  const pen = r.cards.map((n, i) => penalty(n, r.s2 === i));
+  return { pen, pts: pairwise(pen) };
+}
+const fmt = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0';
+const tone = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero';
+
+/* ---------- 状态 ---------- */
+const fresh = () => ({ v: 1, names: DEF.slice(), rounds: [], updatedAt: 0 });
+const okRound = r => r && Array.isArray(r.cards) && r.cards.length === 4 &&
+  r.cards.every(n => Number.isInteger(n) && n >= 0 && n <= 13) &&
+  Number.isInteger(r.s2) && r.s2 >= -1 && r.s2 <= 3;
+function clean(d) {
+  if (!d || typeof d !== 'object') return null;
+  const names = DEF.map((def, i) => {
+    const x = Array.isArray(d.names) ? d.names[i] : null;
+    return typeof x === 'string' && x.trim() ? x.trim().slice(0, 8) : def;
+  });
+  const rounds = (Array.isArray(d.rounds) ? d.rounds : []).filter(okRound)
+    .map(r => ({ id: String(r.id || uid()), cards: r.cards.slice(), s2: r.s2, at: +r.at || 0 }));
+  return { v: 1, names, rounds, updatedAt: +d.updatedAt || 0 };
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const copy = o => JSON.parse(JSON.stringify(o));
+const hasContent = s => s.rounds.length > 0 || s.names.some((n, i) => n !== DEF[i]);
+
+function loadLocal() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; } }
+let localOk = true, persistAsked = false;
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); localOk = true; } catch (e) { localOk = false; }
+  /* 请浏览器把本站数据标成"长期保留"，减少被系统自动清理的可能 */
+  if (!persistAsked && navigator.storage && navigator.storage.persist) {
+    persistAsked = true;
+    navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+  }
+}
+
+let S = loadLocal() || fresh();
+
+/* ---------- 账号同步 ---------- */
+let ref = null, remoteReady = false, saving = false, again = false;
+const SYNC_TEXT = {
+  connecting: '正在连接账号…',
+  saving: '正在保存…',
+  synced: '已存到你的 Claude 账号',
+  local: '只存在这台设备的浏览器里',
+  device: '已自动保存在这台手机上',
+  offline: '暂时连不上账号，先存在本机',
+  error: '没能存到账号，先存在本机'
+};
+function setSync(s) { const el = $('sync'); el.dataset.s = s; el.lastElementChild.textContent = SYNC_TEXT[s]; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function push() {
+  if (!ref || !remoteReady) return;
+  if (saving) { again = true; return; }
+  saving = true; setSync('saving');
+  try {
+    await ref.set(copy(S));
+    setSync('synced');
+  } catch (e) {
+    if (e && e.code === 'unavailable') {
+      await sleep(600 + Math.random() * 900);
+      try { await ref.set(copy(S)); setSync('synced'); } catch (e2) { setSync('error'); }
+    } else setSync('error');
+  }
+  saving = false;
+  if (again) { again = false; push(); }
+}
+
+function adopt(d) { S = d; saveLocal(); render(); }
+
+async function connect() {
+  const use = window.claude && window.claude.use;
+  if (!use) { setSync(localOk ? 'device' : 'local'); return; }
+  let db = null, user = null;
+  try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) {}
+  let id = null;
+  try { id = user ? await user.id() : null; } catch (e) {}
+  if (!db || !id) { setSync('local'); return; }
+  try { ref = db.doc('data/users/' + id + '/game'); } catch (e) { setSync('local'); return; }
+  const timer = setTimeout(() => { if (!remoteReady) setSync('offline'); }, 10000);
+  ref.onSnapshot(snap => {
+    if (snap.metadata.hasPendingWrites) return;
+    if (!remoteReady) {
+      if (snap.metadata.fromCache) return;
+      remoteReady = true; clearTimeout(timer);
+      const r = snap.exists ? clean(snap.data()) : null;
+      if (r && r.updatedAt >= S.updatedAt) { adopt(r); setSync('synced'); }
+      else if (hasContent(S)) push();
+      else setSync('synced');
+      return;
+    }
+    if (!snap.exists) return;
+    const r = clean(snap.data());
+    if (r && r.updatedAt > S.updatedAt) adopt(r);
+  }, () => { clearTimeout(timer); setSync('error'); });
+}
+
+/* ---------- 改动 + 撤销 ---------- */
+let undoState = null, toastTimer = 0;
+function commit(fn, msg) {
+  undoState = copy(S);
+  fn(S);
+  S.updatedAt = Date.now();
+  saveLocal(); render(); push();
+  if (msg) toast(msg);
+}
+function toast(msg) {
+  $('toastMsg').textContent = msg;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; undoState = null; }, 6000);
+}
+$('toastUndo').addEventListener('click', () => {
+  if (!undoState) return;
+  const back = undoState;
+  commit(s => { s.names = back.names; s.rounds = back.rounds; });
+  undoState = null;
+  $('toast').hidden = true;
+});
+
+/* ---------- 主页面 ---------- */
+function totals() {
+  const t = [0, 0, 0, 0];
+  for (const r of S.rounds) scoreRound(r).pts.forEach((p, i) => t[i] += p);
+  return t;
+}
+function render() {
+  const t = totals();
+  const max = Math.max(...t);
+  const lead = S.rounds.length && max > 0 && t.filter(x => x === max).length === 1 ? t.indexOf(max) : -1;
+  const lastPts = S.rounds.length ? scoreRound(S.rounds[S.rounds.length - 1]).pts : null;
+  $('board').innerHTML = S.names.map((n, i) => `
+    <button type="button" class="tile${i === lead ? ' led' : ''}" ${col(i)} data-i="${i}" aria-label="${esc(n)} 总分 ${t[i]}，点一下改名字">
+      <span class="wm" aria-hidden="true">${SUITS[i]}</span>
+      <span class="who"><span aria-hidden="true">${SUITS[i]}</span><b class="nm">${esc(n)}</b></span>
+      <span class="tot num">${fmt(t[i])}</span>
+      <span class="last">${lastPts ? '上局 ' + fmt(lastPts[i]) : ''}</span>
+      ${i === lead ? '<span class="lead">领先</span>' : ''}
+    </button>`).join('');
+
+  $('count').textContent = S.rounds.length ? `${S.rounds.length} 局 · 点一行可修改` : '';
+  if (!S.rounds.length) {
+    $('hist').innerHTML = '<p class="empty">还没有记录<br>打完一局，点下面的「记一局」</p>';
+    return;
+  }
+  const head = `<div class="grid ghd"><span>局</span>${S.names.map((n, i) => `<b ${col(i)}><i class="dot"></i><span>${esc(n)}</span></b>`).join('')}</div>`;
+  const rows = S.rounds.map((r, k) => {
+    const { pts } = scoreRound(r);
+    const cells = r.cards.map((n, i) => `<span class="${n === 0 ? 'w' : ''}" ${col(i)}><span class="v num ${tone(pts[i])}">${fmt(pts[i])}</span><span class="d">${n === 0 ? '出完' : n + '张' + (r.s2 === i ? '·♠\uFE0E2' : '')}</span></span>`).join('');
+    return `<button type="button" class="grid hr" data-id="${esc(r.id)}" aria-label="修改第 ${k + 1} 局"><span class="k num">${k + 1}</span>${cells}</button>`;
+  }).reverse().join('');
+  $('hist').innerHTML = head + rows;
+}
+
+/* ---------- 记一局 ---------- */
+let draft = null;
+const sheet = $('sheet');
+function openSheet(id, restore) {
+  const r = id ? S.rounds.find(x => x.id === id) : null;
+  if (id && !r) return;
+  draft = restore || (r ? { id, cards: r.cards.map(String), s2: r.s2 } : { id: null, cards: ['', '', '', ''], s2: -1 });
+  const k = r ? S.rounds.indexOf(r) + 1 : S.rounds.length + 1;
+  $('sheetTitle').textContent = r ? `修改第 ${k} 局` : `第 ${k} 局`;
+  $('del').hidden = !r;
+  $('rows').innerHTML = S.names.map((n, i) => `
+    <div class="row" data-i="${i}" ${col(i)}>
+      <div class="r1">
+        <span class="av" aria-hidden="true">${SUITS[i]}</span>
+        <span class="nm">${esc(n)}</span>
+        <span class="calc"><span class="f" id="f${i}"></span><span class="p" id="p${i}"></span><span class="s num" id="s${i}"></span></span>
+      </div>
+      <div class="r2">
+        <div class="step">
+          <button type="button" data-act="dec" aria-label="${esc(n)} 少一张">\u2212</button>
+          <input id="c${i}" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="–" aria-label="${esc(n)} 剩几张">
+          <button type="button" data-act="inc" aria-label="${esc(n)} 多一张">+</button>
+        </div>
+        <button type="button" class="tg" data-act="out" id="o${i}" aria-pressed="false">出完</button>
+        <button type="button" class="tg s2" data-act="s2" id="t${i}" aria-pressed="false">\u2660\uFE0E2 没出</button>
+      </div>
+    </div>`).join('');
+  draft.cards.forEach((v, i) => $('c' + i).value = v);
+  refresh();
+  if (!sheet.open) sheet.showModal();
+}
+function parseDraft() {
+  const nums = draft.cards.map(v => v === '' ? null : Math.min(13, Math.max(0, parseInt(v, 10))));
+  const missing = S.names.filter((n, i) => nums[i] === null);
+  let err = '';
+  const zeros = nums.filter(n => n === 0).length;
+  if (missing.length) err = '还没填：' + missing.join('、');
+  else if (zeros === 0) err = '要有一个人出完（填 0）';
+  else if (zeros > 1) err = `只能有一个人出完，现在有 ${zeros} 个人是 0`;
+  else if (draft.s2 >= 0 && nums[draft.s2] === 0) err = '出完的人手上不会有黑桃2';
+  return { nums, err };
+}
+function refresh() {
+  const { nums, err } = parseDraft();
+  const pen = nums.map((n, i) => n === null ? null : penalty(n, draft.s2 === i));
+  const pts = err ? null : pairwise(pen);
+  nums.forEach((n, i) => {
+    const s2 = draft.s2 === i, m = n === null ? 1 : mult(n);
+    $('f' + i).textContent = n === null || n === 0 ? '' : (m > 1 || s2) ? `${n}×${m}${s2 ? '+10' : ''}` : '';
+    $('p' + i).textContent = n === null ? '' : n === 0 ? '出完' : '罚 ' + pen[i];
+    const sc = $('s' + i);
+    sc.textContent = pts ? fmt(pts[i]) : '';
+    sc.className = 's num ' + (pts ? tone(pts[i]) : '');
+    $('o' + i).setAttribute('aria-pressed', n === 0);
+    $('t' + i).setAttribute('aria-pressed', s2);
+  });
+  $('err').textContent = err;
+  $('save').disabled = !!err;
+}
+function setCard(i, v) {
+  draft.cards[i] = v === '' ? '' : String(Math.min(13, Math.max(0, v)));
+  $('c' + i).value = draft.cards[i];
+  if (draft.cards[i] === '0' && draft.s2 === i) draft.s2 = -1;
+  refresh();
+}
+$('rows').addEventListener('input', e => {
+  const inp = e.target.closest('input'); if (!inp) return;
+  const i = +inp.closest('.row').dataset.i;
+  const digits = inp.value.replace(/\D/g, '').slice(0, 2);
+  setCard(i, digits === '' ? '' : +digits);
+});
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.closest('.row').dataset.i, cur = draft.cards[i];
+  const n = cur === '' ? null : +cur;
+  const act = b.dataset.act;
+  if (act === 'inc') setCard(i, n === null ? 1 : n + 1);
+  else if (act === 'dec') setCard(i, n === null ? 0 : n - 1);
+  else if (act === 'out') {
+    if (n === 0) setCard(i, '');
+    else {
+      draft.cards.forEach((v, j) => { if (j !== i && v === '0') { draft.cards[j] = ''; $('c' + j).value = ''; } });
+      setCard(i, 0);
+    }
+  } else if (act === 's2') {
+    draft.s2 = draft.s2 === i ? -1 : i;
+    if (draft.s2 === i && n === 0) setCard(i, '');
+    refresh();
+  }
+});
+$('sheetForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const { nums, err } = parseDraft();
+  if (err) { refresh(); return; }
+  const d = draft;
+  if (d.id) {
+    const k = S.rounds.findIndex(r => r.id === d.id) + 1;
+    commit(s => { const r = s.rounds.find(x => x.id === d.id); if (r) { r.cards = nums; r.s2 = d.s2; } }, `第 ${k} 局已修改`);
+  } else {
+    commit(s => s.rounds.push({ id: uid(), cards: nums, s2: d.s2, at: Date.now() }), `第 ${S.rounds.length + 1} 局已记下`);
+  }
+  sheet.close();
+});
+$('cancel').addEventListener('click', () => sheet.close());
+$('del').addEventListener('click', () => {
+  const id = draft && draft.id; if (!id) return;
+  const k = S.rounds.findIndex(r => r.id === id) + 1;
+  commit(s => { s.rounds = s.rounds.filter(r => r.id !== id); }, `第 ${k} 局已删除`);
+  sheet.close();
+});
+sheet.addEventListener('close', () => { draft = null; });
+$('add').addEventListener('click', () => openSheet(null));
+$('hist').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openSheet(b.dataset.id); });
+
+/* ---------- 改名字 ---------- */
+const names = $('names');
+function openNames(focus) {
+  $('nameFields').innerHTML = S.names.map((n, i) => `
+    <label class="field" ${col(i)}><span class="av" aria-hidden="true">${SUITS[i]}</span>
+    <input id="n${i}" maxlength="8" autocomplete="off" value="${esc(n)}" aria-label="第 ${i + 1} 位的名字"></label>`).join('');
+  names.showModal();
+  const f = $('n' + focus); if (f) { f.focus(); f.select(); }
+}
+$('board').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) openNames(+b.dataset.i); });
+$('namesCancel').addEventListener('click', () => names.close());
+$('namesForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const next = S.names.map((n, i) => ($('n' + i).value.trim().slice(0, 8)) || DEF[i]);
+  if (next.some((n, i) => n !== S.names[i])) commit(s => { s.names = next; }, '名字已更新');
+  names.close();
+});
+
+/* ---------- 新开一场 ---------- */
+const confirmDlg = $('confirm');
+$('newGame').addEventListener('click', () => {
+  if (!S.rounds.length) { toast('现在就是新的一场'); undoState = null; return; }
+  $('confirmText').textContent = `会清空这 ${S.rounds.length} 局的记录和总分，名字保留。清空后几秒内还能撤销。`;
+  confirmDlg.showModal();
+});
+$('confirmCancel').addEventListener('click', () => confirmDlg.close());
+$('confirmForm').addEventListener('submit', e => {
+  e.preventDefault();
+  commit(s => { s.rounds = []; }, '已清空，新的一场开始');
+  confirmDlg.close();
+});
+
+/* ---------- 备份与恢复 ---------- */
+const inClaude = !!window.claude || window.self !== window.top;
+if (inClaude) $('bkDown').hidden = true; /* claude.ai 里不允许下载文件，只保留复制 */
+function today() { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+const backupText = () => JSON.stringify({ app: 'bigtwo-score', v: 1, exportedAt: Date.now(), game: S });
+$('bkDown').addEventListener('click', () => {
+  try {
+    const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `bigtwo-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('备份文件已下载'); undoState = null;
+  } catch (e) { toast('下载失败，可以改用复制备份文字'); undoState = null; }
+});
+$('bkCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(backupText()); toast('备份文字已复制，发给自己存好'); }
+  catch (e) { toast('复制失败，请改用下载备份文件'); }
+  undoState = null;
+});
+function restoreFrom(text) {
+  let d = null;
+  try { d = JSON.parse(text); } catch (e) { return '看不懂这段内容，确认是完整的备份文字'; }
+  const g = clean(d && d.game ? d.game : d);
+  if (!g || !(d && (d.app === 'bigtwo-score' || Array.isArray(d.rounds)))) return '这不是大老二计分的备份';
+  commit(s => { s.names = g.names; s.rounds = g.rounds; }, `已恢复 ${g.rounds.length} 局记录`);
+  return '';
+}
+$('bkFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const err = restoreFrom(await f.text());
+  if (err) { toast(err); undoState = null; }
+});
+const restoreDlg = $('restore');
+$('bkPaste').addEventListener('click', () => { $('restoreText').value = ''; $('restoreErr').textContent = ''; restoreDlg.showModal(); });
+$('restoreCancel').addEventListener('click', () => restoreDlg.close());
+$('restoreForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const err = restoreFrom($('restoreText').value.trim());
+  if (err) $('restoreErr').textContent = err; else restoreDlg.close();
+});
+
+/* ---------- 离线缓存（自己托管时生效） ---------- */
+if (!inClaude && 'serviceWorker' in navigator && window.isSecureContext) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ---------- 启动 ---------- */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ draft: draft ? copy(draft) : null }));
+function start(data) {
+  render();
+  const d = data && data.draft;
+  if (d && Array.isArray(d.cards) && d.cards.length === 4) openSheet(d.id, d);
+  connect();
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>
