@@ -321,6 +321,7 @@ textarea:focus{border-color:var(--c3);outline:0}
       <button id="shotSave" class="plain" type="button">保存图片</button>
       <button id="shotShare" class="primary" type="button">分享</button>
     </div>
+    <p id="shotMsg" class="okmsg" role="status"></p>
   </form>
 </dialog>
 
@@ -936,7 +937,8 @@ $('makeShot').addEventListener('click', async () => {
     shotUrl = URL.createObjectURL(blob);
     shotFile = new File([blob], `bigtwo-${today()}.png`, { type: 'image/png' });
     $('shotImg').src = shotUrl;
-    $('shotSave').hidden = inClaude;
+    $('shotSave').hidden = !canSave();
+    $('shotMsg').textContent = '';
     $('shotShare').hidden = inClaude || !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
     say('');
     $('shot').showModal();
@@ -944,7 +946,12 @@ $('makeShot').addEventListener('click', async () => {
 });
 $('shotClose').addEventListener('click', () => $('shot').close());
 $('shotShare').addEventListener('click', () => { if (shotFile) navigator.share({ files: [shotFile] }).catch(() => {}); });
-$('shotSave').addEventListener('click', () => { if (shotUrl) download(shotUrl, shotFile.name); });
+$('shotSave').addEventListener('click', async () => {
+  if (!shotFile) return;
+  const el = $('shotMsg');
+  try { await saveFile(shotFile.name, shotFile); el.textContent = '图片已保存'; el.classList.remove('bad'); }
+  catch (e) { el.textContent = saveErr(e, '保存失败，可以长按图片保存'); el.classList.add('bad'); }
+});
 
 /* ---------- 统计 ---------- */
 const statsDlg = $('stats');
@@ -1046,7 +1053,24 @@ $('histBody').addEventListener('click', e => {
 });
 
 /* ---------- 备份与恢复 ---------- */
-if (inClaude) $('bkDown').hidden = true; /* claude.ai 里不允许下载文件，只保留复制 */
+/* 存文件：自己托管时直接下载；在 claude.ai 里要通过 downloads 能力，由用户确认后保存 */
+let dl = null;
+const canSave = () => !inClaude || !!dl;
+if (inClaude) $('bkDown').hidden = true;
+if (window.claude && window.claude.use) {
+  window.claude.use('downloads').then(d => { dl = d; $('bkDown').hidden = !d; }).catch(() => {});
+}
+async function saveFile(name, blob) {
+  if (!inClaude) {
+    const url = URL.createObjectURL(blob);
+    download(url, name);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return;
+  }
+  if (!dl) throw { code: 'unavailable' };
+  await dl.save({ filename: name, data: blob });
+}
+const saveErr = (e, fallback) => e && e.code === 'declined' ? '已取消' : e && e.code === 'rate_limited' ? '稍等一下再试' : fallback;
 function today() { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 function download(url, name) {
   const a = document.createElement('a');
@@ -1055,13 +1079,11 @@ function download(url, name) {
 }
 function bkSay(msg, bad) { const el = $('bkMsg'); el.textContent = msg; el.classList.toggle('bad', !!bad); }
 const backupText = () => JSON.stringify({ app: 'bigtwo-score', v: 2, exportedAt: Date.now(), game: S });
-$('bkDown').addEventListener('click', () => {
+$('bkDown').addEventListener('click', async () => {
   try {
-    const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
-    download(url, `bigtwo-backup-${today()}.json`);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    await saveFile(`bigtwo-backup-${today()}.json`, new Blob([backupText()], { type: 'application/json' }));
     bkSay('备份文件已下载');
-  } catch (e) { bkSay('下载失败，可以改用复制备份文字', true); }
+  } catch (e) { bkSay(saveErr(e, '下载失败，可以改用复制备份文字'), true); }
 });
 $('bkCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(backupText()); bkSay('备份文字已复制，发给自己存好'); }
