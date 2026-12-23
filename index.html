@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大老二计分</title>
-<meta name="claude:search" content="四人大老二（锄大地）手机计分器。每局填每人剩几张牌、谁的黑桃2没出，自动按 8 张翻 2 倍、10 张 3 倍、13 张 4 倍和黑桃2加 10 张算罚张，再每人分别和另外三人按差额结算并累计总分。四位玩家用四色扑克牌的黑、红、绿、蓝色块显示大号总分，下面是逐局记录，表头的总分行在滚动时一直停在顶部；每局可修改、删除，还能下载或复制备份、从备份恢复、找回清空前的记录。">
+<meta name="claude:search" content="四人大老二（锄大地）手机计分器。每局填每人剩几张牌、谁的黑桃2没出，自动按 8 张翻 2 倍、10 张 3 倍、13 张 4 倍和黑桃2加 10 张算罚张，再每人分别和另外三人按差额结算并累计总分。四位玩家用四色扑克牌的黑、红、绿、蓝色块显示大号总分；可设每分金额并算出谁给谁转多少钱，生成战绩图分享；有本场统计、历史场次和累计战绩，还能备份和恢复。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,8 +53,11 @@ h1 span{font-size:15px;font-weight:600;color:var(--muted);margin-left:6px;letter
 .tile.led .who{max-width:calc(100% - 54px)}
 .tile .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .tile .tot{margin-top:auto;font-size:58px;line-height:1;font-weight:600;letter-spacing:-.03em}
-.tile .last{margin-top:6px;font-size:13px;opacity:.78;min-height:1.5em}
+.tile .last{margin-top:6px;font-size:13px;opacity:.78;min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .last b{font-weight:700;opacity:1}
 .tile .lead{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;background:#fff;color:var(--c);font-size:13px;font-weight:800}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.tools button{min-height:48px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:15px;font-weight:700}
 .hint{margin:10px 2px 22px;font-size:13px;color:var(--muted)}
 
 /* 逐局记录 */
@@ -106,6 +109,7 @@ dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .row:first-child{border-top:0}
 .r1{display:flex;align-items:center;gap:10px}
 .av{width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:16px;flex:none}
+.av.sm{width:24px;height:24px;font-size:13px}
 .r1 .nm{font-weight:700;font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calc{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .calc .f{font-size:13px;color:var(--muted)}
@@ -124,22 +128,80 @@ dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .primary:disabled{opacity:.3}
 .plain{height:54px;padding:0 22px;border-radius:999px;background:var(--soft);font-weight:700}
 .danger{height:54px;padding:0 16px;border-radius:999px;color:var(--c1);font-weight:700}
+.danger.armed{background:var(--c1);color:#fff}
 .field{display:flex;align-items:center;gap:12px;padding:6px 0}
 .field input{flex:1;height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-size:17px}
 .field input:focus{border-color:var(--c);outline:0}
 
+/* 备份 */
 .bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 16px}
 .bk .plain{display:flex;align-items:center;justify-content:center;height:48px;padding:0 10px;font-size:15px;cursor:pointer;text-align:center}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 textarea{width:100%;min-height:140px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:16px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
 textarea:focus{border-color:var(--c3);outline:0}
-.bk .wide{grid-column:1/-1}
 .bkmsg{min-height:1.5em;margin:-6px 0 14px;font-size:14px;font-weight:600;color:var(--c2)}
-.bkmsg.bad{color:var(--c1)}
-.danger.armed{background:var(--c1);color:#fff}
+.bkmsg.bad,.okmsg.bad{color:var(--c1)}
+.okmsg{min-height:1.5em;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--c2);text-align:center}
+
+/* 结算 */
+.h3{margin:18px 0 2px;font-size:16px;font-weight:800}
+.rate{display:flex;align-items:center;gap:10px;margin:10px 0 8px;font-weight:700}
+.rate input{width:96px;height:48px;padding:0 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font:600 22px Outfit,system-ui,sans-serif;text-align:center}
+.rate input:focus{border-color:var(--c3);outline:0}
+.rate span{color:var(--muted);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .pts{color:var(--muted);font-size:14px;white-space:nowrap}
+.list .amt{min-width:4em;text-align:right;font-size:22px;font-weight:600;white-space:nowrap}
+.list .to{color:var(--muted);font-size:18px}
+.note2{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+/* 统计 */
+.sgrid{display:grid;grid-template-columns:5.4em repeat(4,minmax(0,1fr));gap:4px;align-items:center;text-align:center;padding:9px 0;border-top:1px solid var(--line)}
+.sgrid>span:first-child{text-align:left;color:var(--muted);font-size:14px}
+.sgrid b{font-size:18px;font-weight:600}
+.sgrid.sh{border-top:0;font-size:13px;color:var(--muted)}
+.sgrid.sh b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap}
+.sgrid.sh b span{overflow:hidden;text-overflow:ellipsis}
+.best{margin:6px 0 0;padding:0;list-style:none}
+.best li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.best li:first-child{border-top:0}
+.best li span{flex:none;width:6.5em;color:var(--muted);font-size:14px;padding-top:1px}
+.best li b{flex:1;font-weight:700}
+
+/* 历史 */
+.cgrid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-align:right}
+.cgrid.c2{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr))}
+.cgrid>:first-child{text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cgrid.sh{border-top:0;font-size:13px;color:var(--muted);padding:4px 0}
+.cgrid.sh>:first-child{font-weight:500}
+.cgrid b{font-size:18px;font-weight:600}
+.game{border-top:1px solid var(--line);padding:4px 0}
+.game>button{display:block;width:100%;text-align:left;padding:10px 0}
+.when{display:flex;align-items:baseline;gap:8px;font-weight:700}
+.when span{color:var(--muted);font-weight:500;font-size:14px}
+.tag{padding:1px 8px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:700;color:var(--muted)}
+.ppl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.ppl span{display:flex;flex-direction:column;font-size:13px;color:var(--muted);overflow:hidden}
+.ppl span i{font-style:normal;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppl b{font-size:18px;font-weight:600;line-height:1.2}
+.ppl .win1 b{color:var(--t);font-weight:700}
+.gacts{display:flex;gap:8px;padding:0 0 12px}
+.gacts button{flex:1;height:46px;border-radius:999px;background:var(--soft);font-weight:700;font-size:15px}
+.gacts .danger{flex:none;height:46px;padding:0 16px;background:none}
+.gacts .danger.armed{background:var(--c1)}
+
+/* 战绩图 */
+#shotImg{display:block;width:100%;margin:8px 0 0;border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+
 @media(prefers-reduced-motion:no-preference){
-  .tile,.fab,.tg,.step button,.primary{transition:transform .12s ease}
-  .tile:active,.fab:active,.tg:active,.step button:active,.primary:active{transform:scale(.96)}
+  .tile,.fab,.tg,.step button,.primary,.tools button,.chips button{transition:transform .12s ease}
+  .tile:active,.fab:active,.tg:active,.step button:active,.primary:active,.tools button:active,.chips button:active{transform:scale(.96)}
   dialog[open]{animation:up .22s cubic-bezier(.2,.8,.2,1)}
   @keyframes up{from{transform:translateY(40px);opacity:.4}}
 }
@@ -158,6 +220,11 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <main class="wrap">
   <section id="board" class="board" aria-label="总分"></section>
+  <div class="tools">
+    <button id="openSettle" type="button">结算</button>
+    <button id="openStats" type="button">统计</button>
+    <button id="openHist" type="button">历史场次</button>
+  </div>
   <p class="hint">点色块可以改名字</p>
 
   <div class="sec"><h2>每局记录</h2><span id="count"></span></div>
@@ -180,13 +247,12 @@ textarea:focus{border-color:var(--c3);outline:0}
   <section class="card rules">
     <details>
       <summary>备份与恢复</summary>
-      <p class="ex" style="padding-top:0">每次改动都会自动存在这台手机上，刷新、关掉都不会丢。清除浏览器数据或换手机之前，先存一份备份。</p>
+      <p class="ex" style="padding-top:0">每次改动都会自动存在这台手机上，刷新、关掉都不会丢。清除浏览器数据或换手机之前，先存一份备份，历史场次也在备份里。</p>
       <div class="bk">
         <button id="bkDown" class="plain" type="button">下载备份文件</button>
         <button id="bkCopy" class="plain" type="button">复制备份文字</button>
         <label class="plain" for="bkFile">从文件恢复</label>
         <button id="bkPaste" class="plain" type="button">粘贴文字恢复</button>
-        <button id="bkPrev" class="plain wide" type="button" hidden></button>
         <input id="bkFile" class="vh" type="file" accept=".json,application/json,text/plain" tabindex="-1">
       </div>
       <p id="bkMsg" class="bkmsg" role="status"></p>
@@ -210,6 +276,54 @@ textarea:focus{border-color:var(--c3);outline:0}
   </form>
 </dialog>
 
+<dialog id="settle" aria-labelledby="settleTitle">
+  <form id="settleForm" novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="settleTitle">结算</h2><button id="settleClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <label class="rate" for="rate">每分<input id="rate" inputmode="decimal" autocomplete="off" placeholder="0">元<span id="rateNote"></span></label>
+    <div class="chips" id="rateChips"></div>
+    <h3 class="h3">每人</h3>
+    <ul class="list" id="money"></ul>
+    <h3 class="h3" id="xferTitle">怎么转账</h3>
+    <ul class="list" id="xfer"></ul>
+    <p class="note2" id="xferNote"></p>
+    <div class="acts">
+      <button id="copySettle" class="plain" type="button">复制文字</button>
+      <button id="makeShot" class="primary" type="button">生成战绩图</button>
+    </div>
+    <p id="settleMsg" class="okmsg" role="status"></p>
+  </form>
+</dialog>
+
+<dialog id="stats" aria-labelledby="statsTitle">
+  <form novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="statsTitle">本场统计</h2><button id="statsClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div id="statsBody"></div>
+  </form>
+</dialog>
+
+<dialog id="histDlg" aria-labelledby="histTitle">
+  <form novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="histTitle">历史场次</h2><button id="histClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div id="histBody"></div>
+  </form>
+</dialog>
+
+<dialog id="shot" aria-labelledby="shotTitle">
+  <form novalidate>
+    <div class="grab"></div>
+    <div class="dh"><h2 id="shotTitle">战绩图</h2><button id="shotClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <p class="sub">长按图片可以保存到相册，或直接发给朋友</p>
+    <img id="shotImg" alt="本场战绩图">
+    <div class="acts">
+      <button id="shotSave" class="plain" type="button">保存图片</button>
+      <button id="shotShare" class="primary" type="button">分享</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="names" aria-labelledby="namesTitle">
   <form id="namesForm" novalidate>
     <div class="grab"></div>
@@ -223,7 +337,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="confirm" aria-labelledby="confirmTitle">
   <form id="confirmForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="confirmTitle">新开一场？</h2></div>
+    <div class="dh"><h2 id="confirmTitle">确认</h2></div>
     <p id="confirmText" class="sub"></p>
     <div class="acts">
       <button id="confirmCancel" class="plain" type="button">取消</button>
@@ -236,7 +350,7 @@ textarea:focus{border-color:var(--c3);outline:0}
   <form id="restoreForm" novalidate>
     <div class="grab"></div>
     <div class="dh"><h2 id="restoreTitle">粘贴文字恢复</h2><button id="restoreCancel" class="x" type="button" aria-label="关闭">✕</button></div>
-    <p class="sub">把之前复制的备份文字粘贴进来。恢复会替换现在的记录，现在的记录会自动留一份，可以再找回。</p>
+    <p class="sub">把之前复制的备份文字粘贴进来。恢复后，现在这一场会自动存进「历史场次」，不会丢。</p>
     <textarea id="restoreText" aria-label="备份文字" spellcheck="false" autocomplete="off"></textarea>
     <p id="restoreErr" class="err" role="status"></p>
     <div class="acts"><button class="primary" type="submit">恢复</button></div>
@@ -246,11 +360,15 @@ textarea:focus{border-color:var(--c3);outline:0}
 <script>
 {
 const SUITS = ['\u2660\uFE0E', '\u2665\uFE0E', '\u2663\uFE0E', '\u2666\uFE0E'];
+const COLORS = ['#22222b', '#dc3b3b', '#1b8a5a', '#2a62cc'];
 const DEF = ['东家', '南家', '西家', '北家'];
 const KEY = 'bigtwo-score-v1';
+const PREV_KEY = 'bigtwo-score-prev'; /* 旧版本「找回清空前的记录」用的，读到后并入历史场次 */
+const RATES = [0, 0.5, 1, 2, 5];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const col = i => `style="--c:var(--c${i});--t:var(--t${i})"`;
+const av = (i, sm) => `<span class="av${sm ? ' sm' : ''}" ${col(i)} aria-hidden="true">${SUITS[i]}</span>`;
 
 /* ---------- 计分规则 ---------- */
 const mult = n => n >= 13 ? 4 : n >= 10 ? 3 : n >= 8 ? 2 : 1;
@@ -262,27 +380,109 @@ function scoreRound(r) {
   const pen = r.cards.map((n, i) => penalty(n, r.s2 === i));
   return { pen, pts: pairwise(pen) };
 }
+function totalsOf(rounds) {
+  const t = [0, 0, 0, 0];
+  for (const r of rounds) scoreRound(r).pts.forEach((p, i) => t[i] += p);
+  return t;
+}
 const fmt = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0';
 const tone = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero';
+/* 金额一律用「分」(1/100 元) 的整数来算，四人加起来正好是 0，不会有小数误差 */
+const yuan = c => { const a = Math.abs(c) / 100; return '¥' + (Number.isInteger(a) ? a : a.toFixed(2).replace(/0$/, '')); };
+const fmtMoney = c => c > 0 ? '+' + yuan(c) : c < 0 ? '\u2212' + yuan(c) : '¥0';
+const rateCents = r => Math.round((r || 0) * 100);
+function leaderOf(t) { const max = Math.max(...t); return max > 0 && t.filter(x => x === max).length === 1 ? t.indexOf(max) : -1; }
+
+/* 谁给谁多少：先配对金额正好相等的，再让欠得最多的给赢得最多的。四个人最多 3 笔 */
+function transfers(vals) {
+  const cred = [], debt = [];
+  vals.forEach((v, i) => { if (v > 0) cred.push({ i, v }); else if (v < 0) debt.push({ i, v: -v }); });
+  const out = [];
+  for (const d of debt) {
+    const m = cred.find(c => c.v > 0 && c.v === d.v);
+    if (m) { out.push({ from: d.i, to: m.i, amt: d.v }); m.v = 0; d.v = 0; }
+  }
+  const D = debt.filter(x => x.v).sort((a, b) => b.v - a.v), C = cred.filter(x => x.v).sort((a, b) => b.v - a.v);
+  let a = 0, b = 0;
+  while (a < D.length && b < C.length) {
+    const x = Math.min(D[a].v, C[b].v);
+    out.push({ from: D[a].i, to: C[b].i, amt: x });
+    D[a].v -= x; C[b].v -= x;
+    if (!D[a].v) a++;
+    if (!C[b].v) b++;
+  }
+  return out;
+}
+
+/* 每人每场的统计 */
+function statsOf(rounds) {
+  const st = [0, 1, 2, 3].map(() => ({ win: 0, shut: 0, s2: 0, pen: 0, best: null, bestK: 0, worst: null, worstK: 0 }));
+  rounds.forEach((r, k) => {
+    const { pen, pts } = scoreRound(r);
+    r.cards.forEach((n, i) => {
+      const x = st[i];
+      if (n === 0) x.win++;
+      if (n === 13) x.shut++;
+      if (r.s2 === i) x.s2++;
+      x.pen += pen[i];
+      if (x.best === null || pts[i] > x.best) { x.best = pts[i]; x.bestK = k + 1; }
+      if (x.worst === null || pts[i] < x.worst) { x.worst = pts[i]; x.worstK = k + 1; }
+    });
+  });
+  return st;
+}
+function highlights(names, rounds) {
+  if (!rounds.length) return [];
+  const st = statsOf(rounds), out = [];
+  const most = (key, label, unit) => {
+    const max = Math.max(...st.map(x => x[key]));
+    if (max > 0) out.push({ label, text: st.map((x, i) => x[key] === max ? names[i] : null).filter(Boolean).join('、') + ` ${max} ${unit}` });
+  };
+  most('win', '出完最多', '次');
+  const bi = st.reduce((a, x, i) => x.best > st[a].best ? i : a, 0);
+  if (st[bi].best > 0) out.push({ label: '单局赢最多', text: `${names[bi]} ${fmt(st[bi].best)}（第 ${st[bi].bestK} 局）` });
+  const wi = st.reduce((a, x, i) => x.worst < st[a].worst ? i : a, 0);
+  if (st[wi].worst < 0) out.push({ label: '单局输最多', text: `${names[wi]} ${fmt(st[wi].worst)}（第 ${st[wi].worstK} 局）` });
+  most('shut', '被关最多', '次');
+  most('s2', '黑桃2 没出', '次');
+  return out;
+}
 
 /* ---------- 状态 ---------- */
-const fresh = () => ({ v: 1, names: DEF.slice(), rounds: [], updatedAt: 0 });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const copy = o => JSON.parse(JSON.stringify(o));
+const fresh = () => ({ v: 2, gid: uid(), names: DEF.slice(), rounds: [], rate: 0, archive: [], updatedAt: 0 });
 const okRound = r => r && Array.isArray(r.cards) && r.cards.length === 4 &&
   r.cards.every(n => Number.isInteger(n) && n >= 0 && n <= 13) &&
   Number.isInteger(r.s2) && r.s2 >= -1 && r.s2 <= 3;
+const namesOf = a => DEF.map((def, i) => {
+  const x = Array.isArray(a) ? a[i] : null;
+  return typeof x === 'string' && x.trim() ? x.trim().slice(0, 8) : def;
+});
+const cleanRate = x => { const n = Math.round((+x || 0) * 100) / 100; return n > 0 && n <= 1000 ? n : 0; };
+/* 历史场次里每局只存 [四人剩牌, 黑桃2 在谁手上]，省空间 */
+function cleanArch(a) {
+  if (!a || typeof a !== 'object' || !Array.isArray(a.r)) return null;
+  const r = a.r.filter(x => Array.isArray(x) && x.length === 5 && okRound({ cards: x.slice(0, 4), s2: x[4] })).map(x => x.slice());
+  if (!r.length) return null;
+  return { id: String(a.id || uid()), names: namesOf(a.names), rate: cleanRate(a.rate), start: +a.start || 0, end: +a.end || 0, r };
+}
 function clean(d) {
   if (!d || typeof d !== 'object') return null;
-  const names = DEF.map((def, i) => {
-    const x = Array.isArray(d.names) ? d.names[i] : null;
-    return typeof x === 'string' && x.trim() ? x.trim().slice(0, 8) : def;
-  });
   const rounds = (Array.isArray(d.rounds) ? d.rounds : []).filter(okRound)
     .map(r => ({ id: String(r.id || uid()), cards: r.cards.slice(), s2: r.s2, at: +r.at || 0 }));
-  return { v: 1, names, rounds, updatedAt: +d.updatedAt || 0 };
+  const archive = (Array.isArray(d.archive) ? d.archive : []).map(cleanArch).filter(Boolean)
+    .filter((a, i, arr) => arr.findIndex(b => b.id === a.id) === i).slice(0, 500);
+  return { v: 2, gid: typeof d.gid === 'string' && d.gid ? d.gid.slice(0, 40) : uid(), names: namesOf(d.names), rounds, rate: cleanRate(d.rate), archive, updatedAt: +d.updatedAt || 0 };
 }
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const copy = o => JSON.parse(JSON.stringify(o));
-const hasContent = s => s.rounds.length > 0 || s.names.some((n, i) => n !== DEF[i]);
+const expand = a => ({ names: a.names, rate: a.rate, rounds: a.r.map((x, k) => ({ id: a.id + '-' + k, cards: x.slice(0, 4), s2: x[4], at: 0 })) });
+function archiveCurrent(s) {
+  if (!s.rounds.length) return;
+  const at = s.rounds.map(r => r.at).filter(Boolean), now = Date.now();
+  s.archive = [{ id: s.gid, names: s.names.slice(), rate: s.rate, start: at.length ? Math.min(...at) : now, end: at.length ? Math.max(...at) : now, r: s.rounds.map(r => [...r.cards, r.s2]) }]
+    .concat(s.archive.filter(a => a.id !== s.gid)).slice(0, 500);
+}
+const hasContent = s => s.rounds.length > 0 || s.archive.length > 0 || s.rate > 0 || s.names.some((n, i) => n !== DEF[i]);
 
 function loadLocal() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; } }
 let localOk = true, persistAsked = false;
@@ -296,8 +496,21 @@ function saveLocal() {
 }
 
 let S = loadLocal() || fresh();
+(function migratePrev() {
+  try {
+    const d = JSON.parse(localStorage.getItem(PREV_KEY));
+    const g = d && clean(d.game);
+    if (g && g.rounds.length) {
+      const tmp = { ...g, gid: 'prev-' + (+d.at || Date.now()), archive: S.archive };
+      archiveCurrent(tmp);
+      S.archive = tmp.archive;
+      saveLocal();
+    }
+    localStorage.removeItem(PREV_KEY);
+  } catch (e) {}
+})();
 
-/* ---------- 账号同步 ---------- */
+/* ---------- 账号同步（只在 claude.ai 里生效） ---------- */
 let ref = null, remoteReady = false, saving = false, again = false;
 const SYNC_TEXT = {
   connecting: '正在连接账号…',
@@ -328,7 +541,7 @@ async function push() {
   if (again) { again = false; push(); }
 }
 
-function adopt(d) { S = d; saveLocal(); render(); }
+function adopt(d) { S = d; saveLocal(); renderAll(); }
 
 async function connect() {
   const use = window.claude && window.claude.use;
@@ -361,19 +574,7 @@ async function connect() {
 function commit(fn) {
   fn(S);
   S.updatedAt = Date.now();
-  saveLocal(); render(); renderPrev(); push();
-}
-
-/* 清空或被替换前的记录留一份在本机，可以在「备份与恢复」里找回 */
-const PREV_KEY = 'bigtwo-score-prev';
-function loadPrev() { try { const d = JSON.parse(localStorage.getItem(PREV_KEY)); const g = d && clean(d.game); return g && g.rounds.length ? { at: +d.at || 0, game: g } : null; } catch (e) { return null; } }
-function keepPrev() {
-  if (!S.rounds.length) return;
-  try { localStorage.setItem(PREV_KEY, JSON.stringify({ at: Date.now(), game: S })); } catch (e) {}
-}
-function replaceGame(g) {
-  keepPrev();
-  commit(s => { s.names = g.names; s.rounds = g.rounds; });
+  saveLocal(); renderAll(); push();
 }
 
 /* 通用确认框 */
@@ -395,25 +596,32 @@ $('confirmForm').addEventListener('submit', e => {
   if (fn) fn();
 });
 
-/* ---------- 主页面 ---------- */
-function totals() {
-  const t = [0, 0, 0, 0];
-  for (const r of S.rounds) scoreRound(r).pts.forEach((p, i) => t[i] += p);
-  return t;
+/* 两步删除按钮：第一下变红「再点一次删除」，第二下才执行 */
+function armed(btn, label) {
+  if (btn.classList.contains('armed')) return true;
+  btn.classList.add('armed'); btn.textContent = label;
+  return false;
 }
+
+/* ---------- 主页面 ---------- */
 function render() {
-  const t = totals();
-  const max = Math.max(...t);
-  const lead = S.rounds.length && max > 0 && t.filter(x => x === max).length === 1 ? t.indexOf(max) : -1;
+  const t = totalsOf(S.rounds);
+  const lead = S.rounds.length ? leaderOf(t) : -1;
+  const rc = rateCents(S.rate);
   const lastPts = S.rounds.length ? scoreRound(S.rounds[S.rounds.length - 1]).pts : null;
-  $('board').innerHTML = S.names.map((n, i) => `
+  $('board').innerHTML = S.names.map((n, i) => {
+    const bits = [];
+    if (rc && S.rounds.length) bits.push(`<b class="money">${fmtMoney(t[i] * rc)}</b>`);
+    if (lastPts) bits.push('上局 ' + fmt(lastPts[i]));
+    return `
     <button type="button" class="tile${i === lead ? ' led' : ''}" ${col(i)} data-i="${i}" aria-label="${esc(n)} 总分 ${t[i]}，点一下改名字">
       <span class="wm" aria-hidden="true">${SUITS[i]}</span>
       <span class="who"><span aria-hidden="true">${SUITS[i]}</span><b class="nm">${esc(n)}</b></span>
       <span class="tot num">${fmt(t[i])}</span>
-      <span class="last">${lastPts ? '上局 ' + fmt(lastPts[i]) : ''}</span>
+      <span class="last num">${bits.join(' · ')}</span>
       ${i === lead ? '<span class="lead">领先</span>' : ''}
-    </button>`).join('');
+    </button>`;
+  }).join('');
 
   $('count').textContent = S.rounds.length ? `${S.rounds.length} 局 · 点一行可修改` : '';
   if (!S.rounds.length) {
@@ -431,12 +639,11 @@ function render() {
   }).reverse().join('');
   $('hist').innerHTML = head + rows;
 }
-function renderPrev() {
-  const p = loadPrev(), b = $('bkPrev');
-  b.hidden = !p;
-  if (!p) return;
-  const d = new Date(p.at), z = n => String(n).padStart(2, '0');
-  b.textContent = `找回清空前的记录（${p.game.rounds.length} 局，${d.getMonth() + 1}月${d.getDate()}日 ${z(d.getHours())}:${z(d.getMinutes())}）`;
+function renderAll() {
+  render();
+  if ($('settle').open) renderSettle();
+  if ($('stats').open) renderStats();
+  if ($('histDlg').open) renderHist();
 }
 
 /* ---------- 记一局 ---------- */
@@ -449,11 +656,11 @@ function openSheet(id, restore) {
   const k = r ? S.rounds.indexOf(r) + 1 : S.rounds.length + 1;
   $('sheetTitle').textContent = r ? `修改第 ${k} 局` : `第 ${k} 局`;
   $('del').hidden = !r;
-  disarmDel();
+  $('del').classList.remove('armed'); $('del').textContent = '删除这局';
   $('rows').innerHTML = S.names.map((n, i) => `
     <div class="row" data-i="${i}" ${col(i)}>
       <div class="r1">
-        <span class="av" aria-hidden="true">${SUITS[i]}</span>
+        ${av(i)}
         <span class="nm">${esc(n)}</span>
         <span class="calc"><span class="f" id="f${i}"></span><span class="p" id="p${i}"></span><span class="s num" id="s${i}"></span></span>
       </div>
@@ -517,7 +724,7 @@ $('rows').addEventListener('input', e => {
 function advance(i) {
   for (let k = 1; k < 4; k++) {
     const j = (i + k) % 4;
-    if (draft.cards[j] === '') { const el = $('c' + j); el.focus(); return; }
+    if (draft.cards[j] === '') { $('c' + j).focus(); return; }
   }
   $('c' + i).blur(); /* 四个人都填好了，收起键盘，露出保存按钮 */
 }
@@ -550,11 +757,9 @@ $('sheetForm').addEventListener('submit', e => {
   sheet.close();
 });
 $('cancel').addEventListener('click', () => sheet.close());
-/* 删除要连点两下：第一下变成「再点一次删除」 */
-function disarmDel() { $('del').classList.remove('armed'); $('del').textContent = '删除这局'; }
 $('del').addEventListener('click', () => {
   const id = draft && draft.id; if (!id) return;
-  if (!$('del').classList.contains('armed')) { $('del').classList.add('armed'); $('del').textContent = '再点一次删除'; return; }
+  if (!armed($('del'), '再点一次删除')) return;
   commit(s => { s.rounds = s.rounds.filter(r => r.id !== id); });
   sheet.close();
 });
@@ -566,7 +771,7 @@ $('hist').addEventListener('click', e => { const b = e.target.closest('[data-id]
 const names = $('names');
 function openNames(focus) {
   $('nameFields').innerHTML = S.names.map((n, i) => `
-    <label class="field" ${col(i)}><span class="av" aria-hidden="true">${SUITS[i]}</span>
+    <label class="field" ${col(i)}>${av(i)}
     <input id="n${i}" maxlength="8" autocomplete="off" value="${esc(n)}" aria-label="第 ${i + 1} 位的名字"></label>`).join('');
   names.showModal();
   const f = $('n' + focus); if (f) { f.focus(); f.select(); }
@@ -583,24 +788,277 @@ $('namesForm').addEventListener('submit', e => {
 /* ---------- 新开一场 ---------- */
 $('newGame').addEventListener('click', () => {
   if (!S.rounds.length) return;
-  ask('新开一场？', `会清空这 ${S.rounds.length} 局的记录和总分，名字保留。清空前的记录会自动留一份，点错了可以在页面底部「备份与恢复」里找回。`, '清空重来', () => {
-    keepPrev();
-    commit(s => { s.rounds = []; });
+  ask('新开一场？', `这 ${S.rounds.length} 局会存进「历史场次」，然后总分清零开始新的一场。名字和每分金额保留。`, '开始新的一场', () => {
+    commit(s => { archiveCurrent(s); s.rounds = []; s.gid = uid(); });
   });
 });
 
-/* ---------- 备份与恢复 ---------- */
+/* ---------- 结算 ---------- */
+const settleDlg = $('settle');
+let rateTimer = 0;
+const parseRate = v => cleanRate(String(v).replace(/[，。]/g, '.').replace(/[^\d.]/g, ''));
+function settleData(rate) {
+  const t = totalsOf(S.rounds), rc = rateCents(rate);
+  const vals = rc ? t.map(x => x * rc) : t;
+  return { t, rc, vals, xs: transfers(vals) };
+}
+function renderSettle(rate = S.rate) {
+  const { t, rc, vals, xs } = settleData(rate);
+  $('rateChips').innerHTML = RATES.map(r => `<button type="button" data-rate="${r}" aria-pressed="${r === rate}">${r ? r + ' 元' : '不算钱'}</button>`).join('');
+  $('rateNote').textContent = rc ? '' : '（填了才算钱）';
+  const order = [0, 1, 2, 3].sort((a, b) => t[b] - t[a]);
+  $('money').innerHTML = S.rounds.length ? order.map(i => `<li ${col(i)}>${av(i)}<span class="nm">${esc(S.names[i])}</span><span class="pts num">${rc ? fmt(t[i]) + ' 分' : ''}</span><b class="amt num ${tone(t[i])}">${rc ? fmtMoney(vals[i]) : fmt(t[i])}</b></li>`).join('')
+    : '<li><span class="nm" style="color:var(--muted);font-weight:500">还没有记录</span></li>';
+  $('xferTitle').hidden = !xs.length;
+  $('xfer').innerHTML = xs.map(x => `<li>${av(x.from, 1)}<span class="nm">${esc(S.names[x.from])}</span><span class="to">→</span>${av(x.to, 1)}<span class="nm">${esc(S.names[x.to])}</span><b class="amt num">${rc ? yuan(x.amt) : x.amt + ' 分'}</b></li>`).join('');
+  $('xferNote').textContent = xs.length && !rc ? '按分数转。设置每分金额后会直接算成钱。' : '';
+  $('copySettle').disabled = $('makeShot').disabled = !S.rounds.length;
+}
+function setRate(r) { if (r !== S.rate) commit(s => { s.rate = r; }); }
+$('openSettle').addEventListener('click', () => {
+  $('rate').value = S.rate || '';
+  $('settleMsg').textContent = '';
+  renderSettle();
+  settleDlg.showModal();
+});
+$('rate').addEventListener('input', () => {
+  const r = parseRate($('rate').value);
+  renderSettle(r);
+  clearTimeout(rateTimer);
+  rateTimer = setTimeout(() => setRate(r), 600);
+});
+$('rateChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rate]'); if (!b) return;
+  const r = +b.dataset.rate;
+  clearTimeout(rateTimer);
+  $('rate').value = r || '';
+  setRate(r); renderSettle(r);
+});
+settleDlg.addEventListener('close', () => { clearTimeout(rateTimer); setRate(parseRate($('rate').value)); });
+$('settleClose').addEventListener('click', () => settleDlg.close());
+$('settleForm').addEventListener('submit', e => e.preventDefault());
+
+function settleText() {
+  const { t, rc, vals, xs } = settleData(S.rate);
+  const lines = [`大老二 · ${dateStr(Date.now(), false)} · 共 ${S.rounds.length} 局`];
+  [0, 1, 2, 3].sort((a, b) => t[b] - t[a]).forEach(i => lines.push(`${S.names[i]} ${fmt(t[i])} 分${rc ? ' ' + fmtMoney(vals[i]) : ''}`));
+  if (rc) lines.push(`（每分 ${S.rate} 元）`);
+  if (xs.length) { lines.push('', '转账：'); xs.forEach(x => lines.push(`${S.names[x.from]} → ${S.names[x.to]} ${rc ? yuan(x.amt) : x.amt + ' 分'}`)); }
+  const hi = highlights(S.names, S.rounds);
+  if (hi.length) { lines.push('', '本场之最：'); hi.forEach(h => lines.push(`${h.label}：${h.text}`)); }
+  return lines.join('\n');
+}
+function say(msg, bad) { const el = $('settleMsg'); el.textContent = msg; el.classList.toggle('bad', !!bad); }
+$('copySettle').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(settleText()); say('已复制，可以直接粘贴到群里'); }
+  catch (e) { say('复制失败，可以改用生成战绩图', true); }
+});
+
+/* ---------- 战绩图 ---------- */
 const inClaude = !!window.claude || window.self !== window.top;
+let shotFile = null, shotUrl = '';
+function rr(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function fitText(g, text, max) {
+  if (g.measureText(text).width <= max) return text;
+  let s = text;
+  while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1);
+  return s + '…';
+}
+async function drawShot() {
+  try { await document.fonts.load('600 100px Outfit'); } catch (e) {}
+  const { t, rc, vals, xs } = settleData(S.rate);
+  const hi = highlights(S.names, S.rounds);
+  const order = [0, 1, 2, 3].sort((a, b) => t[b] - t[a]);
+  const W = 1080, P = 72, GAP = 24, TW = (W - P * 2 - GAP) / 2, TH = 300;
+  const CN = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif', NUM = 'Outfit,' + CN;
+  let H = 300 + TH * 2 + GAP + 60;
+  if (xs.length) H += 110 + xs.length * 96;
+  if (hi.length) H += 110 + hi.length * 78;
+  H += 110;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#17171c'; g.font = `800 80px ${CN}`; g.fillText('大老二战绩', P, 160);
+  g.fillStyle = '#7a7982'; g.font = `500 38px ${CN}`;
+  g.fillText(`${dateStr(Date.now(), false)} · 共 ${S.rounds.length} 局${rc ? ' · 每分 ' + S.rate + ' 元' : ''}`, P, 228);
+  order.forEach((i, k) => {
+    const x = P + (k % 2) * (TW + GAP), y = 290 + Math.floor(k / 2) * (TH + GAP);
+    g.save(); rr(g, x, y, TW, TH, 44); g.fillStyle = COLORS[i]; g.fill(); g.clip();
+    g.globalAlpha = .13; g.fillStyle = '#fff'; g.font = `260px ${CN}`; g.fillText(SUITS[i], x + TW - 190, y + TH + 60); g.restore();
+    g.fillStyle = '#fff'; g.font = `700 40px ${CN}`; g.fillText(fitText(g, `${SUITS[i]} ${S.names[i]}`, TW - 150), x + 36, y + 72);
+    g.font = `800 30px ${CN}`; const rk = `第${k + 1}名`, rw = g.measureText(rk).width + 36;
+    rr(g, x + TW - rw - 28, y + 34, rw, 50, 25); g.fillStyle = 'rgba(255,255,255,.95)'; g.fill();
+    g.fillStyle = COLORS[i]; g.fillText(rk, x + TW - rw - 10, y + 70);
+    g.fillStyle = '#fff'; g.font = `600 120px ${NUM}`; g.fillText(fmt(t[i]), x + 34, y + 210);
+    if (rc) { g.globalAlpha = .85; g.font = `600 44px ${NUM}`; g.fillText(fmtMoney(vals[i]), x + 38, y + 268); g.globalAlpha = 1; }
+  });
+  let y = 290 + TH * 2 + GAP + 60;
+  const section = (title, rows, draw) => {
+    g.fillStyle = '#17171c'; g.font = `800 46px ${CN}`; g.fillText(title, P, y + 50);
+    y += 80;
+    rr(g, P, y, W - P * 2, rows * draw.h + 20, 36); g.fillStyle = '#fff'; g.fill();
+    for (let k = 0; k < rows; k++) { draw(k, y + 10 + k * draw.h); if (k) { g.fillStyle = '#e8e6e0'; g.fillRect(P + 36, y + 10 + k * draw.h, W - P * 2 - 72, 2); } }
+    y += rows * draw.h + 20 + 30;
+  };
+  if (xs.length) {
+    const draw = (k, top) => {
+      const x = xs[k], mid = top + draw.h / 2 + 15;
+      g.font = `700 40px ${CN}`; g.fillStyle = COLORS[x.from]; g.fillText(fitText(g, S.names[x.from], 260), P + 40, mid);
+      g.fillStyle = '#a3a1aa'; g.fillText('→', P + 330, mid);
+      g.fillStyle = COLORS[x.to]; g.fillText(fitText(g, S.names[x.to], 260), P + 410, mid);
+      g.fillStyle = '#17171c'; g.font = `600 48px ${NUM}`; const a = rc ? yuan(x.amt) : x.amt + ' 分';
+      g.fillText(a, W - P - 40 - g.measureText(a).width, mid + 2);
+    };
+    draw.h = 96; section('怎么转账', xs.length, draw);
+  }
+  if (hi.length) {
+    const draw = (k, top) => {
+      const mid = top + draw.h / 2 + 13;
+      g.font = `500 34px ${CN}`; g.fillStyle = '#7a7982'; g.fillText(hi[k].label, P + 40, mid);
+      g.font = `700 36px ${CN}`; g.fillStyle = '#17171c'; g.fillText(fitText(g, hi[k].text, W - P * 2 - 330), P + 290, mid);
+    };
+    draw.h = 78; section('本场之最', hi.length, draw);
+  }
+  g.fillStyle = '#a3a1aa'; g.font = `500 30px ${CN}`; g.fillText('大老二计分', P, H - 56);
+  return cv;
+}
+$('makeShot').addEventListener('click', async () => {
+  if (!S.rounds.length) return;
+  say('正在生成…');
+  try {
+    const cv = await drawShot();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob);
+    shotFile = new File([blob], `bigtwo-${today()}.png`, { type: 'image/png' });
+    $('shotImg').src = shotUrl;
+    $('shotSave').hidden = inClaude;
+    $('shotShare').hidden = inClaude || !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
+    say('');
+    $('shot').showModal();
+  } catch (e) { say('生成失败，可以改用复制文字', true); }
+});
+$('shotClose').addEventListener('click', () => $('shot').close());
+$('shotShare').addEventListener('click', () => { if (shotFile) navigator.share({ files: [shotFile] }).catch(() => {}); });
+$('shotSave').addEventListener('click', () => { if (shotUrl) download(shotUrl, shotFile.name); });
+
+/* ---------- 统计 ---------- */
+const statsDlg = $('stats');
+function renderStats() {
+  if (!S.rounds.length) { $('statsBody').innerHTML = '<p class="empty">还没有记录，打几局再来看</p>'; return; }
+  const st = statsOf(S.rounds), t = totalsOf(S.rounds), hi = highlights(S.names, S.rounds);
+  const row = (label, f) => `<div class="sgrid"><span>${label}</span>${st.map((x, i) => `<b class="num">${f(x, i)}</b>`).join('')}</div>`;
+  $('statsBody').innerHTML = `
+    <p class="sub">共 ${S.rounds.length} 局</p>
+    ${hi.length ? `<h3 class="h3">本场之最</h3><ul class="best">${hi.map(h => `<li><span>${h.label}</span><b>${esc(h.text)}</b></li>`).join('')}</ul>` : ''}
+    <h3 class="h3">每人</h3>
+    <div class="sgrid sh"><span></span>${S.names.map((n, i) => `<b ${col(i)}><i class="dot"></i><span>${esc(n)}</span></b>`).join('')}</div>
+    <div class="sgrid"><span>总分</span>${t.map(x => `<b class="num ${tone(x)}">${fmt(x)}</b>`).join('')}</div>
+    ${row('出完', x => x.win)}
+    ${row('出完率', x => Math.round(x.win / S.rounds.length * 100) + '%')}
+    ${row('被关 13 张', x => x.shut)}
+    ${row('黑桃2 没出', x => x.s2)}
+    ${row('单局最高', x => fmt(x.best))}
+    ${row('单局最低', x => fmt(x.worst))}
+    ${row('罚张合计', x => x.pen)}`;
+}
+$('openStats').addEventListener('click', () => { renderStats(); statsDlg.showModal(); });
+$('statsClose').addEventListener('click', () => statsDlg.close());
+
+/* ---------- 历史场次 ---------- */
+const histDlg = $('histDlg');
+let openGame = null;
+function dateStr(ts, withTime = true) {
+  const d = new Date(ts), z = n => String(n).padStart(2, '0');
+  const y = d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '年' : '';
+  return `${y}${d.getMonth() + 1}月${d.getDate()}日` + (withTime ? ` ${z(d.getHours())}:${z(d.getMinutes())}` : '');
+}
+function allGames() {
+  const gs = S.archive.map(a => ({ ...expand(a), id: a.id, end: a.end }));
+  if (S.rounds.length) gs.unshift({ names: S.names, rate: S.rate, rounds: S.rounds, id: S.gid, cur: true });
+  return gs;
+}
+/* 累计战绩：按名字合并所有场次（包括进行中的这一场） */
+function career() {
+  const m = new Map();
+  for (const g of allGames()) {
+    const t = totalsOf(g.rounds), win = leaderOf(t), rc = rateCents(g.rate);
+    g.names.forEach((n, i) => {
+      const e = m.get(n) || { name: n, games: 0, wins: 0, pts: 0, cents: 0 };
+      e.games++; if (i === win) e.wins++; e.pts += t[i]; e.cents += t[i] * rc;
+      m.set(n, e);
+    });
+  }
+  return [...m.values()].sort((a, b) => b.pts - a.pts);
+}
+function gameCard(g) {
+  const t = totalsOf(g.rounds), win = leaderOf(t), when = g.cur ? '进行中' : dateStr(g.end);
+  const ppl = g.names.map((n, i) => `<span class="${i === win ? 'win1' : ''}" ${col(i)}><i><i class="dot"></i>${esc(n)}</i><b class="num ${i === win ? '' : tone(t[i])}">${fmt(t[i])}</b></span>`).join('');
+  const head = `<span class="when">${esc(when)}<span>${g.rounds.length} 局${g.rate ? ' · 每分 ' + g.rate + ' 元' : ''}</span></span><span class="ppl">${ppl}</span>`;
+  if (g.cur) return `<div class="game"><button type="button" data-cur="1">${head}</button></div>`;
+  const open = openGame === g.id;
+  return `<div class="game"><button type="button" data-gid="${esc(g.id)}" aria-expanded="${open}">${head}</button>${open ? `
+    <div class="gacts"><button type="button" data-resume="${esc(g.id)}">接着这一场记</button><button type="button" class="danger" data-delgame="${esc(g.id)}">删除</button></div>` : ''}</div>`;
+}
+function renderHist() {
+  const gs = allGames();
+  if (!gs.length) { $('histBody').innerHTML = '<p class="empty">还没有历史场次<br>每次「新开一场」，上一场会自动存到这里</p>'; return; }
+  const c = career(), money = c.some(e => e.cents);
+  const cg = money ? 'cgrid' : 'cgrid c2';
+  $('histBody').innerHTML = `
+    <h3 class="h3">累计战绩 · ${gs.length} 场</h3>
+    <div class="${cg} sh"><span>名字</span><span>场次（赢）</span><span>总分</span>${money ? '<span>金额</span>' : ''}</div>
+    ${c.map(e => `<div class="${cg}"><span>${esc(e.name)}</span><span class="num">${e.games}（${e.wins}）</span><b class="num ${tone(e.pts)}">${fmt(e.pts)}</b>${money ? `<b class="num ${tone(e.cents)}">${fmtMoney(e.cents)}</b>` : ''}</div>`).join('')}
+    <h3 class="h3">每一场</h3>
+    <p class="sub">点一场可以接着记，或者删除</p>
+    ${gs.map(gameCard).join('')}`;
+}
+$('openHist').addEventListener('click', () => { openGame = null; renderHist(); histDlg.showModal(); });
+$('histClose').addEventListener('click', () => histDlg.close());
+$('histBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cur) { histDlg.close(); return; }
+  if (b.dataset.gid) { openGame = openGame === b.dataset.gid ? null : b.dataset.gid; renderHist(); return; }
+  if (b.dataset.resume) {
+    const a = S.archive.find(x => x.id === b.dataset.resume); if (!a) return;
+    const cur = S.rounds.length ? `现在这一场（${S.rounds.length} 局）会先存进历史场次。` : '';
+    ask('接着这一场记？', `${cur}${dateStr(a.end)} 那一场（${a.r.length} 局）会变成当前这一场，可以继续往下记。`, '接着记', () => {
+      commit(s => {
+        archiveCurrent(s);
+        const g = expand(a);
+        s.archive = s.archive.filter(x => x.id !== a.id);
+        s.names = g.names; s.rate = g.rate; s.rounds = g.rounds; s.gid = a.id;
+      });
+      histDlg.close();
+    });
+    return;
+  }
+  if (b.dataset.delgame) {
+    if (!armed(b, '再点一次删除')) return;
+    const id = b.dataset.delgame;
+    openGame = null;
+    commit(s => { s.archive = s.archive.filter(x => x.id !== id); });
+  }
+});
+
+/* ---------- 备份与恢复 ---------- */
 if (inClaude) $('bkDown').hidden = true; /* claude.ai 里不允许下载文件，只保留复制 */
 function today() { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+function download(url, name) {
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
 function bkSay(msg, bad) { const el = $('bkMsg'); el.textContent = msg; el.classList.toggle('bad', !!bad); }
-const backupText = () => JSON.stringify({ app: 'bigtwo-score', v: 1, exportedAt: Date.now(), game: S });
+const backupText = () => JSON.stringify({ app: 'bigtwo-score', v: 2, exportedAt: Date.now(), game: S });
 $('bkDown').addEventListener('click', () => {
   try {
     const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `bigtwo-backup-${today()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
+    download(url, `bigtwo-backup-${today()}.json`);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     bkSay('备份文件已下载');
   } catch (e) { bkSay('下载失败，可以改用复制备份文字', true); }
@@ -616,7 +1074,17 @@ function parseBackup(text) {
   if (!g || !(d && (d.app === 'bigtwo-score' || Array.isArray(d.rounds)))) return { err: '这不是大老二计分的备份' };
   return { g };
 }
-function restoreGame(g) { replaceGame(g); bkSay(`已恢复 ${g.rounds.length} 局记录`); }
+/* 恢复：备份里的这一场变成当前；现在这一场存进历史；两边的历史场次合并，不会丢 */
+function restoreGame(g) {
+  commit(s => {
+    archiveCurrent(s);
+    const merged = s.archive.slice();
+    for (const a of g.archive) if (!merged.some(b => b.id === a.id)) merged.push(a);
+    s.names = g.names; s.rate = g.rate; s.rounds = g.rounds; s.gid = g.gid;
+    s.archive = merged.filter(a => a.id !== g.gid).sort((x, y) => y.end - x.end).slice(0, 500);
+  });
+  bkSay(`已恢复：当前 ${g.rounds.length} 局，历史 ${S.archive.length} 场`);
+}
 $('bkFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -624,18 +1092,7 @@ $('bkFile').addEventListener('change', async e => {
   const { g, err } = parseBackup(await f.text());
   if (err) { bkSay(err, true); return; }
   if (!S.rounds.length) { restoreGame(g); return; }
-  ask('用备份替换现在的记录？', `备份里有 ${g.rounds.length} 局，现在有 ${S.rounds.length} 局。现在的记录会自动留一份，可以再找回。`, '恢复', () => restoreGame(g));
-});
-$('bkPrev').addEventListener('click', () => {
-  const p = loadPrev(); if (!p) return;
-  const now = S.rounds.length ? `，现在的 ${S.rounds.length} 局会换下来留着，可以再换回来` : '';
-  ask('找回清空前的记录？', `会恢复 ${p.game.rounds.length} 局记录${now}。`, '找回', () => {
-    const cur = S.rounds.length ? copy(S) : null;
-    commit(s => { s.names = p.game.names; s.rounds = p.game.rounds; });
-    try { if (cur) localStorage.setItem(PREV_KEY, JSON.stringify({ at: Date.now(), game: cur })); else localStorage.removeItem(PREV_KEY); } catch (e) {}
-    renderPrev();
-    bkSay(`已找回 ${p.game.rounds.length} 局记录`);
-  });
+  ask('用备份替换现在这一场？', `备份里当前有 ${g.rounds.length} 局。现在这一场（${S.rounds.length} 局）会存进「历史场次」，不会丢。`, '恢复', () => restoreGame(g));
 });
 const restoreDlg = $('restore');
 $('bkPaste').addEventListener('click', () => { $('restoreText').value = ''; $('restoreErr').textContent = ''; restoreDlg.showModal(); });
@@ -657,7 +1114,7 @@ if (!inClaude && 'serviceWorker' in navigator && window.isSecureContext) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ draft: draft ? copy(draft) : null }));
 function start(data) {
-  render(); renderPrev();
+  render();
   const d = data && data.draft;
   if (d && Array.isArray(d.cards) && d.cards.length === 4) openSheet(d.id, d);
   connect();
