@@ -99,7 +99,7 @@ main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 /* 弹出面板 */
 /* 弹窗 = 铺满屏幕的半透明灰层（点它关闭）+ 底部白色面板（form）。
    灰层用元素本身而不是 ::backdrop：iPhone 上点 ::backdrop 收不到点击 */
-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(10,10,14,.45);color:var(--ink);overflow:hidden;touch-action:none;overscroll-behavior:contain}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(10,10,14,.45);color:var(--ink);overflow:hidden;overflow:clip;touch-action:none;overscroll-behavior:contain} /* clip：灰层不能被滚动，否则打开时聚焦标题会把它滚上去，面板先弹上去再掉下来 */
 dialog[open]{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 dialog::backdrop{background:transparent}
 dialog.closing{pointer-events:none}
@@ -608,6 +608,7 @@ function shut(d) {
 let justDragged = false;
 document.querySelectorAll('dialog').forEach(d => {
   const panel = d.firstElementChild;
+  d.addEventListener('scroll', () => { if (d.scrollTop) d.scrollTop = 0; }); /* 老版本 Safari 不支持 clip 时的兜底 */
   panel.addEventListener('scroll', () => panel.classList.toggle('scrolled', panel.scrollTop > 2), { passive: true });
   d.addEventListener('close', () => {
     panel.scrollTop = 0; panel.classList.remove('scrolled');
