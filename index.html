@@ -97,14 +97,15 @@ main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .fab span{font-size:24px;font-weight:400;margin-right:6px;vertical-align:-2px}
 
 /* 弹出面板 */
-dialog{width:100%;max-width:560px;margin:auto auto var(--kb,0px);padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:min(94dvh,calc(var(--vvh,100dvh) - 10px));overflow:auto;overscroll-behavior:contain}
+dialog{width:100%;max-width:560px;margin:auto auto var(--kb,0px);padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:min(calc(100dvh - env(safe-area-inset-top) - 56px),calc(var(--vvh,100dvh) - 10px));overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(10,10,14,.45)}
+dialog.closing{pointer-events:none}
 dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 :root.kb dialog form{padding-bottom:12px} /* 键盘弹出时，底部不用再留手势条的位置 */
 .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .dh{display:flex;align-items:center;gap:10px}
 .dh h2{flex:1;font-size:22px}
-.x{width:40px;height:40px;border-radius:50%;background:var(--soft);font-size:20px;line-height:1;color:var(--muted)}
+.dh h2:focus{outline:0} /* 打开弹窗时焦点放在标题上，不会自动弹键盘 */
 .sub{margin:4px 0 6px;color:var(--muted);font-size:14px}
 .row{padding:12px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -203,8 +204,15 @@ textarea:focus{border-color:var(--c3);outline:0}
 @media(prefers-reduced-motion:no-preference){
   .tile,.fab,.tg,.step button,.primary,.tools button,.chips button{transition:transform .12s ease}
   .tile:active,.fab:active,.tg:active,.step button:active,.primary:active,.tools button:active,.chips button:active{transform:scale(.96)}
-  dialog[open]{animation:up .22s cubic-bezier(.2,.8,.2,1)}
-  @keyframes up{from{transform:translateY(40px);opacity:.4}}
+  /* 弹窗从底部滑上来，关的时候滑下去；背后的灰色跟着淡入淡出 */
+  dialog[open]{animation:sheetIn .32s cubic-bezier(.2,.9,.25,1)}
+  dialog[open]::backdrop{animation:fadeIn .32s ease}
+  dialog[open].closing{animation:sheetOut .2s cubic-bezier(.4,0,1,1) forwards}
+  dialog[open].closing::backdrop{animation:fadeOut .2s ease forwards}
+  @keyframes sheetIn{from{transform:translateY(100%)}}
+  @keyframes sheetOut{to{transform:translateY(100%)}}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes fadeOut{to{opacity:0}}
 }
 </style>
 </head>
@@ -266,7 +274,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <form id="sheetForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="sheetTitle">第 1 局</h2><button id="cancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="sheetTitle" tabindex="-1" autofocus>第 1 局</h2></div>
     <p class="sub">填每人剩几张，出完的人填 0</p>
     <div id="rows"></div>
     <p id="err" class="err" role="status"></p>
@@ -280,7 +288,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="settle" aria-labelledby="settleTitle">
   <form id="settleForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="settleTitle">结算</h2><button id="settleClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="settleTitle" tabindex="-1" autofocus>结算</h2></div>
     <label class="rate" for="rate">每分<input id="rate" inputmode="decimal" autocomplete="off" placeholder="0">元<span id="rateNote"></span></label>
     <div class="chips" id="rateChips"></div>
     <h3 class="h3">每人</h3>
@@ -299,7 +307,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="stats" aria-labelledby="statsTitle">
   <form novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="statsTitle">本场统计</h2><button id="statsClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="statsTitle" tabindex="-1" autofocus>本场统计</h2></div>
     <div id="statsBody"></div>
   </form>
 </dialog>
@@ -307,7 +315,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="histDlg" aria-labelledby="histTitle">
   <form novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="histTitle">历史场次</h2><button id="histClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="histTitle" tabindex="-1" autofocus>历史场次</h2></div>
     <div id="histBody"></div>
   </form>
 </dialog>
@@ -315,7 +323,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="shot" aria-labelledby="shotTitle">
   <form novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="shotTitle">战绩图</h2><button id="shotClose" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="shotTitle" tabindex="-1" autofocus>战绩图</h2></div>
     <p class="sub">长按图片可以保存到相册，或直接发给朋友</p>
     <img id="shotImg" alt="本场战绩图">
     <div class="acts">
@@ -329,7 +337,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="names" aria-labelledby="namesTitle">
   <form id="namesForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="namesTitle">改名字</h2><button id="namesCancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="namesTitle" tabindex="-1" autofocus>改名字</h2></div>
     <p class="sub">最多 8 个字</p>
     <div id="nameFields"></div>
     <div class="acts"><button class="primary" type="submit">保存</button></div>
@@ -339,7 +347,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="confirm" aria-labelledby="confirmTitle">
   <form id="confirmForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="confirmTitle">确认</h2></div>
+    <div class="dh"><h2 id="confirmTitle" tabindex="-1" autofocus>确认</h2></div>
     <p id="confirmText" class="sub"></p>
     <div class="acts">
       <button id="confirmCancel" class="plain" type="button">取消</button>
@@ -351,7 +359,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 <dialog id="restore" aria-labelledby="restoreTitle">
   <form id="restoreForm" novalidate>
     <div class="grab"></div>
-    <div class="dh"><h2 id="restoreTitle">粘贴文字恢复</h2><button id="restoreCancel" class="x" type="button" aria-label="关闭">✕</button></div>
+    <div class="dh"><h2 id="restoreTitle" tabindex="-1" autofocus>粘贴文字恢复</h2></div>
     <p class="sub">把之前复制的备份文字粘贴进来。恢复后，现在这一场会自动存进「历史场次」，不会丢。</p>
     <textarea id="restoreText" aria-label="备份文字" spellcheck="false" autocomplete="off"></textarea>
     <p id="restoreErr" class="err" role="status"></p>
@@ -582,6 +590,34 @@ function commit(fn) {
   saveLocal(); renderAll(); push();
 }
 
+/* 弹窗：点外面的灰色区域关闭（Esc 也行），关的时候先播完滑下去的动画 */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function openDlg(d) {
+  if (d._t) { clearTimeout(d._t); d._t = 0; d.classList.remove('closing'); }
+  if (!d.open) d.showModal();
+  /* 浏览器打开弹窗会自动聚焦第一个能聚焦的东西；如果落在输入框上就挪到标题，免得一打开就弹键盘 */
+  const a = document.activeElement;
+  if (a && d.contains(a) && a.matches('input,textarea')) d.querySelector('h2').focus();
+}
+function shut(d) {
+  if (!d.open || d._t) return;
+  if (reduceMotion.matches) { d.close(); return; }
+  d.classList.add('closing');
+  d._t = setTimeout(() => { d._t = 0; d.classList.remove('closing'); d.close(); }, 200);
+}
+document.querySelectorAll('dialog').forEach(d => {
+  let fromOutside = false;
+  const outside = e => {
+    if (e.target !== d) return false;
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  /* 按下和抬起都在外面才算，免得在框里拖选文字拖到外面就关掉了 */
+  d.addEventListener('pointerdown', e => { fromOutside = outside(e); });
+  d.addEventListener('click', e => { if (fromOutside && outside(e)) shut(d); fromOutside = false; });
+  d.addEventListener('cancel', e => { e.preventDefault(); shut(d); });
+});
+
 /* 通用确认框 */
 const confirmDlg = $('confirm');
 let onConfirm = null;
@@ -590,14 +626,14 @@ function ask(title, text, ok, fn) {
   $('confirmText').textContent = text;
   $('confirmOk').textContent = ok;
   onConfirm = fn;
-  confirmDlg.showModal();
+  openDlg(confirmDlg);
 }
-$('confirmCancel').addEventListener('click', () => confirmDlg.close());
+$('confirmCancel').addEventListener('click', () => shut(confirmDlg));
 confirmDlg.addEventListener('close', () => { onConfirm = null; });
 $('confirmForm').addEventListener('submit', e => {
   e.preventDefault();
   const fn = onConfirm;
-  confirmDlg.close();
+  shut(confirmDlg);
   if (fn) fn();
 });
 
@@ -681,7 +717,7 @@ function openSheet(id, restore) {
     </div>`).join('');
   draft.cards.forEach((v, i) => $('c' + i).value = v);
   refresh();
-  if (!sheet.open) sheet.showModal();
+  openDlg(sheet);
 }
 function parseDraft() {
   const nums = draft.cards.map(v => v === '' ? null : Math.min(13, Math.max(0, parseInt(v, 10))));
@@ -759,14 +795,13 @@ $('sheetForm').addEventListener('submit', e => {
   const d = draft;
   if (d.id) commit(s => { const r = s.rounds.find(x => x.id === d.id); if (r) { r.cards = nums; r.s2 = d.s2; } });
   else commit(s => s.rounds.push({ id: uid(), cards: nums, s2: d.s2, at: Date.now() }));
-  sheet.close();
+  shut(sheet);
 });
-$('cancel').addEventListener('click', () => sheet.close());
 $('del').addEventListener('click', () => {
   const id = draft && draft.id; if (!id) return;
   if (!armed($('del'), '再点一次删除')) return;
   commit(s => { s.rounds = s.rounds.filter(r => r.id !== id); });
-  sheet.close();
+  shut(sheet);
 });
 sheet.addEventListener('close', () => { draft = null; });
 $('add').addEventListener('click', () => openSheet(null));
@@ -778,15 +813,14 @@ function openNames() {
   $('nameFields').innerHTML = S.names.map((n, i) => `
     <label class="field" ${col(i)}>${av(i)}
     <input id="n${i}" maxlength="8" autocomplete="off" value="${esc(n)}" aria-label="第 ${i + 1} 位的名字"></label>`).join('');
-  names.showModal(); /* 不自动聚焦，点了哪个名字才弹键盘 */
+  openDlg(names); /* 不自动聚焦，点了哪个名字才弹键盘 */
 }
 $('board').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) openNames(); });
-$('namesCancel').addEventListener('click', () => names.close());
 $('namesForm').addEventListener('submit', e => {
   e.preventDefault();
   const next = S.names.map((n, i) => ($('n' + i).value.trim().slice(0, 8)) || DEF[i]);
   if (next.some((n, i) => n !== S.names[i])) commit(s => { s.names = next; });
-  names.close();
+  shut(names);
 });
 
 /* ---------- 新开一场 ---------- */
@@ -823,7 +857,7 @@ $('openSettle').addEventListener('click', () => {
   $('rate').value = S.rate || '';
   $('settleMsg').textContent = '';
   renderSettle();
-  settleDlg.showModal();
+  openDlg(settleDlg);
 });
 $('rate').addEventListener('input', () => {
   const r = parseRate($('rate').value);
@@ -839,7 +873,6 @@ $('rateChips').addEventListener('click', e => {
   setRate(r); renderSettle(r);
 });
 settleDlg.addEventListener('close', () => { clearTimeout(rateTimer); setRate(parseRate($('rate').value)); });
-$('settleClose').addEventListener('click', () => settleDlg.close());
 $('settleForm').addEventListener('submit', e => e.preventDefault());
 
 function settleText() {
@@ -944,10 +977,9 @@ $('makeShot').addEventListener('click', async () => {
     $('shotMsg').textContent = '';
     $('shotShare').hidden = inClaude || !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
     say('');
-    $('shot').showModal();
+    openDlg($('shot'));
   } catch (e) { say('生成失败，可以改用复制文字', true); }
 });
-$('shotClose').addEventListener('click', () => $('shot').close());
 $('shotShare').addEventListener('click', () => { if (shotFile) navigator.share({ files: [shotFile] }).catch(() => {}); });
 $('shotSave').addEventListener('click', async () => {
   if (!shotFile) return;
@@ -979,8 +1011,7 @@ function renderStats() {
     ${row('单局最低', x => fmt(x.worst))}
     ${row('罚张合计', x => x.pen)}`;
 }
-$('openStats').addEventListener('click', () => { renderStats(); statsDlg.showModal(); });
-$('statsClose').addEventListener('click', () => statsDlg.close());
+$('openStats').addEventListener('click', () => { renderStats(); openDlg(statsDlg); });
 
 /* ---------- 历史场次 ---------- */
 const histDlg = $('histDlg');
@@ -1030,11 +1061,10 @@ function renderHist() {
     <p class="sub">点一场可以接着记，或者删除</p>
     ${gs.map(gameCard).join('')}`;
 }
-$('openHist').addEventListener('click', () => { openGame = null; renderHist(); histDlg.showModal(); });
-$('histClose').addEventListener('click', () => histDlg.close());
+$('openHist').addEventListener('click', () => { openGame = null; renderHist(); openDlg(histDlg); });
 $('histBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cur) { histDlg.close(); return; }
+  if (b.dataset.cur) { shut(histDlg); return; }
   if (b.dataset.gid) { openGame = openGame === b.dataset.gid ? null : b.dataset.gid; renderHist(); return; }
   if (b.dataset.resume) {
     const a = S.archive.find(x => x.id === b.dataset.resume); if (!a) return;
@@ -1046,7 +1076,7 @@ $('histBody').addEventListener('click', e => {
         s.archive = s.archive.filter(x => x.id !== a.id);
         s.names = g.names; s.rate = g.rate; s.rounds = g.rounds; s.gid = a.id;
       });
-      histDlg.close();
+      shut(histDlg);
     });
     return;
   }
@@ -1123,13 +1153,12 @@ $('bkFile').addEventListener('change', async e => {
   ask('用备份替换现在这一场？', `备份里当前有 ${g.rounds.length} 局。现在这一场（${S.rounds.length} 局）会存进「历史场次」，不会丢。`, '恢复', () => restoreGame(g));
 });
 const restoreDlg = $('restore');
-$('bkPaste').addEventListener('click', () => { $('restoreText').value = ''; $('restoreErr').textContent = ''; restoreDlg.showModal(); });
-$('restoreCancel').addEventListener('click', () => restoreDlg.close());
+$('bkPaste').addEventListener('click', () => { $('restoreText').value = ''; $('restoreErr').textContent = ''; openDlg(restoreDlg); });
 $('restoreForm').addEventListener('submit', e => {
   e.preventDefault();
   const { g, err } = parseBackup($('restoreText').value.trim());
   if (err) { $('restoreErr').textContent = err; return; }
-  restoreDlg.close();
+  shut(restoreDlg);
   restoreGame(g);
 });
 
