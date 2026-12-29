@@ -97,11 +97,18 @@ main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .fab span{font-size:24px;font-weight:400;margin-right:6px;vertical-align:-2px}
 
 /* 弹出面板 */
-dialog{width:100%;max-width:560px;margin:auto auto var(--kb,0px);padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:min(calc(100dvh - env(safe-area-inset-top) - 56px),calc(var(--vvh,100dvh) - 10px));overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:rgba(10,10,14,.45)}
+/* 弹窗 = 铺满屏幕的半透明灰层（点它关闭）+ 底部白色面板（form）。
+   灰层用元素本身而不是 ::backdrop：iPhone 上点 ::backdrop 收不到点击 */
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(10,10,14,.45);color:var(--ink);overflow:hidden;touch-action:none;overscroll-behavior:contain}
+dialog[open]{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+dialog::backdrop{background:transparent}
 dialog.closing{pointer-events:none}
+dialog>form{flex:none;width:100%;max-width:560px;margin-bottom:var(--kb,0px);max-height:min(calc(100dvh - env(safe-area-inset-top) - 56px),calc(var(--vvh,100dvh) - 10px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--surface);border-radius:26px 26px 0 0}
 dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 :root.kb dialog form{padding-bottom:12px} /* 键盘弹出时，底部不用再留手势条的位置 */
+/* 把手和标题固定在面板顶上，内容滚下去了也能抓着往下拖 */
+.shd{position:sticky;top:0;z-index:3;margin:-8px -16px 0;padding:8px 16px 6px;background:var(--surface);border-bottom:1px solid transparent}
+.scrolled>.shd{border-bottom-color:var(--line)}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .dh{display:flex;align-items:center;gap:10px}
 .dh h2{flex:1;font-size:22px}
@@ -205,14 +212,14 @@ textarea:focus{border-color:var(--c3);outline:0}
   .tile,.fab,.tg,.step button,.primary,.tools button,.chips button{transition:transform .12s ease}
   .tile:active,.fab:active,.tg:active,.step button:active,.primary:active,.tools button:active,.chips button:active{transform:scale(.96)}
   /* 弹窗从底部滑上来，关的时候滑下去；背后的灰色跟着淡入淡出 */
-  dialog[open]{animation:sheetIn .32s cubic-bezier(.2,.9,.25,1)}
-  dialog[open]::backdrop{animation:fadeIn .32s ease}
-  dialog[open].closing{animation:sheetOut .2s cubic-bezier(.4,0,1,1) forwards}
-  dialog[open].closing::backdrop{animation:fadeOut .2s ease forwards}
+  dialog[open]{animation:fadeIn .32s ease}
+  dialog[open]>form{animation:sheetIn .32s cubic-bezier(.2,.9,.25,1)}
+  dialog[open].closing{animation:fadeOut .2s ease forwards}
+  dialog[open].closing>form{animation:sheetOut .2s cubic-bezier(.4,0,1,1) forwards}
   @keyframes sheetIn{from{transform:translateY(100%)}}
   @keyframes sheetOut{to{transform:translateY(100%)}}
-  @keyframes fadeIn{from{opacity:0}}
-  @keyframes fadeOut{to{opacity:0}}
+  @keyframes fadeIn{from{background-color:transparent}}
+  @keyframes fadeOut{to{background-color:transparent}}
 }
 </style>
 </head>
@@ -273,8 +280,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <form id="sheetForm" novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="sheetTitle" tabindex="-1" autofocus>第 1 局</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="sheetTitle" tabindex="-1" autofocus>第 1 局</h2></div></div>
     <p class="sub">填每人剩几张，出完的人填 0</p>
     <div id="rows"></div>
     <p id="err" class="err" role="status"></p>
@@ -287,8 +293,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="settle" aria-labelledby="settleTitle">
   <form id="settleForm" novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="settleTitle" tabindex="-1" autofocus>结算</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="settleTitle" tabindex="-1" autofocus>结算</h2></div></div>
     <label class="rate" for="rate">每分<input id="rate" inputmode="decimal" autocomplete="off" placeholder="0">元<span id="rateNote"></span></label>
     <div class="chips" id="rateChips"></div>
     <h3 class="h3">每人</h3>
@@ -306,24 +311,21 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="stats" aria-labelledby="statsTitle">
   <form novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="statsTitle" tabindex="-1" autofocus>本场统计</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="statsTitle" tabindex="-1" autofocus>本场统计</h2></div></div>
     <div id="statsBody"></div>
   </form>
 </dialog>
 
 <dialog id="histDlg" aria-labelledby="histTitle">
   <form novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="histTitle" tabindex="-1" autofocus>历史场次</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="histTitle" tabindex="-1" autofocus>历史场次</h2></div></div>
     <div id="histBody"></div>
   </form>
 </dialog>
 
 <dialog id="shot" aria-labelledby="shotTitle">
   <form novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="shotTitle" tabindex="-1" autofocus>战绩图</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="shotTitle" tabindex="-1" autofocus>战绩图</h2></div></div>
     <p class="sub">长按图片可以保存到相册，或直接发给朋友</p>
     <img id="shotImg" alt="本场战绩图">
     <div class="acts">
@@ -336,8 +338,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="names" aria-labelledby="namesTitle">
   <form id="namesForm" novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="namesTitle" tabindex="-1" autofocus>改名字</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="namesTitle" tabindex="-1" autofocus>改名字</h2></div></div>
     <p class="sub">最多 8 个字</p>
     <div id="nameFields"></div>
     <div class="acts"><button class="primary" type="submit">保存</button></div>
@@ -346,8 +347,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="confirm" aria-labelledby="confirmTitle">
   <form id="confirmForm" novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="confirmTitle" tabindex="-1" autofocus>确认</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="confirmTitle" tabindex="-1" autofocus>确认</h2></div></div>
     <p id="confirmText" class="sub"></p>
     <div class="acts">
       <button id="confirmCancel" class="plain" type="button">取消</button>
@@ -358,8 +358,7 @@ textarea:focus{border-color:var(--c3);outline:0}
 
 <dialog id="restore" aria-labelledby="restoreTitle">
   <form id="restoreForm" novalidate>
-    <div class="grab"></div>
-    <div class="dh"><h2 id="restoreTitle" tabindex="-1" autofocus>粘贴文字恢复</h2></div>
+    <div class="shd"><div class="grab"></div><div class="dh"><h2 id="restoreTitle" tabindex="-1" autofocus>粘贴文字恢复</h2></div></div>
     <p class="sub">把之前复制的备份文字粘贴进来。恢复后，现在这一场会自动存进「历史场次」，不会丢。</p>
     <textarea id="restoreText" aria-label="备份文字" spellcheck="false" autocomplete="off"></textarea>
     <p id="restoreErr" class="err" role="status"></p>
@@ -605,17 +604,74 @@ function shut(d) {
   d.classList.add('closing');
   d._t = setTimeout(() => { d._t = 0; d.classList.remove('closing'); d.close(); }, 200);
 }
+/* 点灰色区域关闭；往下拖面板关闭（在标题栏拖，或者内容已经滚到顶时往下拖） */
+let justDragged = false;
 document.querySelectorAll('dialog').forEach(d => {
-  let fromOutside = false;
-  const outside = e => {
-    if (e.target !== d) return false;
-    const r = d.getBoundingClientRect();
-    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-  };
-  /* 按下和抬起都在外面才算，免得在框里拖选文字拖到外面就关掉了 */
-  d.addEventListener('pointerdown', e => { fromOutside = outside(e); });
-  d.addEventListener('click', e => { if (fromOutside && outside(e)) shut(d); fromOutside = false; });
+  const panel = d.firstElementChild;
+  panel.addEventListener('scroll', () => panel.classList.toggle('scrolled', panel.scrollTop > 2), { passive: true });
+  d.addEventListener('close', () => {
+    panel.scrollTop = 0; panel.classList.remove('scrolled');
+    panel.style.transform = panel.style.transition = '';
+    d.style.backgroundColor = d.style.transition = '';
+  });
   d.addEventListener('cancel', e => { e.preventDefault(); shut(d); });
+  /* 电脑上用鼠标点灰色区域 */
+  let downOnBg = false;
+  d.addEventListener('mousedown', e => { downOnBg = e.target === d; });
+  d.addEventListener('click', e => {
+    if (justDragged) { justDragged = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (downOnBg && e.target === d) shut(d);
+    downOnBg = false;
+  }, true);
+  /* 手机上用触摸事件，不依赖浏览器合成的 click */
+  let mode = '', sx = 0, sy = 0, dy = 0, h = 1, inHead = false, moved = false, track = [];
+  d.addEventListener('touchstart', e => {
+    justDragged = false; dy = 0; moved = false;
+    if (e.touches.length > 1 || d._t) { mode = ''; return; }
+    const t = e.touches[0];
+    sx = t.clientX; sy = t.clientY; track = [[t.clientY, e.timeStamp]];
+    inHead = !!e.target.closest('.shd');
+    if (e.target === d) mode = 'bg';
+    else if (e.target.closest('textarea')) mode = '';
+    else mode = inHead || panel.scrollTop <= 0 ? 'maybe' : '';
+  }, { passive: true });
+  d.addEventListener('touchmove', e => {
+    if (!mode) return;
+    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+    if (Math.abs(mx) > 8 || Math.abs(my) > 8) moved = true;
+    if (mode === 'bg') { e.preventDefault(); return; }
+    if (mode === 'maybe') {
+      if (Math.abs(mx) < 5 && Math.abs(my) < 5) return;
+      if (my > 0 && my > Math.abs(mx) && (inHead || panel.scrollTop <= 0)) {
+        mode = 'drag'; h = panel.offsetHeight;
+        panel.style.transition = d.style.transition = 'none';
+      } else { mode = ''; return; }
+    }
+    e.preventDefault();
+    dy = Math.max(0, my);
+    panel.style.transform = `translateY(${dy}px)`;
+    d.style.backgroundColor = `rgba(10,10,14,${(.45 * (1 - Math.min(1, dy / h))).toFixed(3)})`;
+    track.push([t.clientY, e.timeStamp]); if (track.length > 5) track.shift();
+  }, { passive: false });
+  const end = e => {
+    if (mode === 'bg') {
+      if (!moved && e.type === 'touchend') { e.preventDefault(); shut(d); }
+    } else if (mode === 'drag') {
+      if (dy > 8) justDragged = true;
+      const [y0, t0] = track[0], [y1, t1] = track[track.length - 1];
+      /* 松手前的速度（像素/毫秒）；手指停住一会儿再松开就不算甩 */
+      const v = t1 > t0 && e.timeStamp - t1 < 120 ? (y1 - y0) / (t1 - t0) : 0;
+      if (dy > Math.min(140, h * .3) || (v > .5 && dy > 30)) shut(d);
+      else {
+        panel.style.transition = 'transform .25s cubic-bezier(.2,.9,.25,1)';
+        d.style.transition = 'background-color .25s ease';
+        panel.style.transform = d.style.backgroundColor = '';
+      }
+    }
+    mode = '';
+  };
+  d.addEventListener('touchend', end, { passive: false });
+  d.addEventListener('touchcancel', end);
 });
 
 /* 通用确认框 */
@@ -1172,7 +1228,7 @@ if (!inClaude && 'serviceWorker' in navigator && window.isSecureContext) {
    按「看得见的区域」把弹窗抬到键盘上面，弹窗太高就在里面滚动，并保证正在输入的框露出来。 */
 const vv = window.visualViewport;
 function revealFocus() {
-  const el = document.activeElement, d = el && el.closest && el.closest('dialog[open]');
+  const el = document.activeElement, d = el && el.closest && el.closest('dialog[open]>form');
   if (!d || !el.matches('input,textarea')) return;
   const r = el.getBoundingClientRect(), dr = d.getBoundingClientRect(), pad = 14;
   if (r.bottom > dr.bottom - pad) d.scrollTop += r.bottom - dr.bottom + pad;
