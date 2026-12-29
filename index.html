@@ -97,9 +97,10 @@ main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .fab span{font-size:24px;font-weight:400;margin-right:6px;vertical-align:-2px}
 
 /* 弹出面板 */
-dialog{width:100%;max-width:560px;margin:auto auto 0;padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+dialog{width:100%;max-width:560px;margin:auto auto var(--kb,0px);padding:0;border:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);max-height:min(94dvh,calc(var(--vvh,100dvh) - 10px));overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(10,10,14,.45)}
 dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
+:root.kb dialog form{padding-bottom:12px} /* 键盘弹出时，底部不用再留手势条的位置 */
 .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .dh{display:flex;align-items:center;gap:10px}
 .dh h2{flex:1;font-size:22px}
@@ -129,8 +130,8 @@ dialog form{padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .plain{height:54px;padding:0 22px;border-radius:999px;background:var(--soft);font-weight:700}
 .danger{height:54px;padding:0 16px;border-radius:999px;color:var(--c1);font-weight:700}
 .danger.armed{background:var(--c1);color:#fff}
-.field{display:flex;align-items:center;gap:12px;padding:6px 0}
-.field input{flex:1;height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-size:17px}
+.field{display:flex;align-items:center;gap:12px;padding:4px 0}
+.field input{flex:1;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-size:17px}
 .field input:focus{border-color:var(--c);outline:0}
 
 /* 备份 */
@@ -770,14 +771,13 @@ $('hist').addEventListener('click', e => { const b = e.target.closest('[data-id]
 
 /* ---------- 改名字 ---------- */
 const names = $('names');
-function openNames(focus) {
+function openNames() {
   $('nameFields').innerHTML = S.names.map((n, i) => `
     <label class="field" ${col(i)}>${av(i)}
     <input id="n${i}" maxlength="8" autocomplete="off" value="${esc(n)}" aria-label="第 ${i + 1} 位的名字"></label>`).join('');
-  names.showModal();
-  const f = $('n' + focus); if (f) { f.focus(); f.select(); }
+  names.showModal(); /* 不自动聚焦，点了哪个名字才弹键盘 */
 }
-$('board').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) openNames(+b.dataset.i); });
+$('board').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) openNames(); });
 $('namesCancel').addEventListener('click', () => names.close());
 $('namesForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -1130,6 +1130,39 @@ $('restoreForm').addEventListener('submit', e => {
 /* ---------- 离线缓存（自己托管时生效） ---------- */
 if (!inClaude && 'serviceWorker' in navigator && window.isSecureContext) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ---------- 键盘 ----------
+   手机弹出键盘时页面不会变矮，贴在底部的弹窗会被键盘盖住。
+   按「看得见的区域」把弹窗抬到键盘上面，弹窗太高就在里面滚动，并保证正在输入的框露出来。 */
+const vv = window.visualViewport;
+function revealFocus() {
+  const el = document.activeElement, d = el && el.closest && el.closest('dialog[open]');
+  if (!d || !el.matches('input,textarea')) return;
+  const r = el.getBoundingClientRect(), dr = d.getBoundingClientRect(), pad = 14;
+  if (r.bottom > dr.bottom - pad) d.scrollTop += r.bottom - dr.bottom + pad;
+  else if (r.top < dr.top + pad) d.scrollTop -= dr.top + pad - r.top;
+}
+function fitKeyboard() {
+  const root = document.documentElement;
+  const kb = vv.scale > 1.01 ? 0 : Math.round(window.innerHeight - vv.height - vv.offsetTop);
+  const on = kb > 40;
+  root.classList.toggle('kb', on);
+  if (on) {
+    root.style.setProperty('--kb', kb + 'px');
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    requestAnimationFrame(revealFocus);
+  } else {
+    root.style.removeProperty('--kb');
+    root.style.removeProperty('--vvh');
+  }
+}
+if (vv) {
+  vv.addEventListener('resize', fitKeyboard);
+  vv.addEventListener('scroll', fitKeyboard);
+  document.addEventListener('focusin', () => {
+    if (document.documentElement.classList.contains('kb')) requestAnimationFrame(revealFocus);
+  });
 }
 
 /* ---------- 启动 ---------- */
